@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>SMPLS - Login</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: 'unsafe-inline' 'unsafe-eval' data:; connect-src 'self' https: wss:;">
+    <link rel="icon" type="image/jpeg" href="favicon smpls.jpg">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-check-compat.js"></script>
+    
+    <style>
+        :root {
+            --bg-color: #0A0A0A;
+            --text-main: #FFFFFF;
+            --text-muted: #888888;
+            --border-color: #333333;
+            --input-bg: #000000;
+            --primary: #FFFFFF;
+            --primary-text: #000000;
+            --danger: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: url('1.jpg');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Split Screen Container */
+        .left-pane {
+            width: 50%;
+            display: flex;
+            flex-direction: column;
+            padding: 3rem 8%;
+            overflow-y: auto;
+            background: rgba(10, 10, 10, 0.75);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            z-index: 10;
+        }
+
+        .right-pane {
+            width: 50%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .right-pane-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(to right, rgba(0,0,0,0.5), rgba(0,0,0,0.1));
+            z-index: 1;
+        }
+
+        .insight-container {
+            z-index: 2;
+            width: 88%;
+            max-width: 680px;
+            text-align: center;
+        }
+
+        .insight-title {
+            font-size: 1.45rem;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 25px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+        }
+
+        .insight-card {
+            background: rgba(15, 15, 15, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px;
+            padding: 35px 40px;
+            text-align: left;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .insight-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            padding-bottom: 16px;
+        }
+
+        .insight-header span {
+            font-size: 1.05rem;
+            color: #a1a1aa;
+            font-weight: 500;
+        }
+
+        .insight-value-area h4 {
+            font-size: 0.95rem;
+            color: #71717a;
+            font-weight: 400;
+            margin-bottom: 8px;
+        }
+
+        .insight-value-area .main-val {
+            font-size: 3.2rem;
+            font-weight: 600;
+            color: #ffffff;
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+        }
+
+        #chart-container {
+            width: 100%;
+            min-height: 240px;
+            margin-top: 10px;
+        }
+
+        /* Branding */
+        .brand-logo {
+            margin-bottom: auto;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .brand-name {
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: -0.05em;
+            color: #ffffff;
+        }
+
+        .brand-logo img {
+            height: 95px;
+            width: auto;
+            object-fit: contain;
+            border-radius: 12px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+            transition: transform 0.3s ease;
+        }
+        
+        .brand-logo img:hover {
+            transform: scale(1.05);
+        }
+
+        /* Form Container */
+        .form-container {
+            width: 100%;
+            max-width: 380px;
+            margin: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.8rem;
+        }
+
+        .form-container h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: -0.03em;
+            margin-bottom: 0.5rem;
+        }
+
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-group label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            padding: 12px 14px;
+            border-radius: 6px;
+            color: var(--text-main);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-wrapper input:focus {
+            border-color: #666666;
+        }
+
+        .forgot-password {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            text-align: right; 
+            margin-top: -10px;
+        }
+
+        .forgot-password:hover {
+            color: var(--text-main);
+        }
+
+        .submit-btn {
+            background: var(--primary);
+            color: var(--primary-text);
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 5px;
+        }
+
+        .submit-btn:hover {
+            opacity: 0.85;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: var(--border-color);
+            font-size: 0.85rem;
+        }
+
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .divider:not(:empty)::before { margin-right: .8em; }
+        .divider:not(:empty)::after { margin-left: .8em; }
+
+        .google-btn {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .google-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .google-btn img {
+            width: 18px;
+            height: 18px;
+        }
+
+        .auth-mode-toggle {
+            text-align: left;
+            margin-top: auto;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .auth-mode-toggle span:last-child {
+            color: var(--text-main);
+            cursor: pointer;
+            font-weight: 500;
+        }
+        
+        .auth-mode-toggle span:last-child:hover {
+            text-decoration: underline;
+        }
+
+        .error-message {
+            color: var(--danger);
+            font-size: 0.85rem;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            background: rgba(239, 68, 68, 0.1);
+            display: none;
+            align-items: center;
+            gap: 8px;
+        }
+        .error-message.show { display: flex; }
+        .loading-spinner { display: none; margin-right: 5px; animation: spin 1s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        @media (max-width: 900px) {
+            .right-pane { display: none; }
+            .left-pane { width: 100%; padding: 2rem 5%; }
+            .form-container { margin: auto; }
+        }
+    </style>
+</head>
+<body>
+    <div class="left-pane">
+        <div class="brand-logo">
+            <img src="logo smpls.jpg" alt="Logo SMPLS">
+            <span class="brand-name">SMPLS.</span>
+        </div>
+        
+        <div class="form-container">
+            <h1 id="main-heading">Bem-vindo de volta</h1>
+            
+            <div class="error-message" id="error-alert">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span id="error-text">Erro ao realizar login</span>
+            </div>
+
+            <form class="login-form" id="login-form">
+                <div class="input-group">
+                    <label>E-mail</label>
+                    <div class="input-wrapper">
+                        <input type="email" id="email" required>
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label>Senha</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="password" required>
+                    </div>
+                </div>
+                
+                <a href="#" class="forgot-password">Esqueceu a senha?</a>
+
+                <button type="submit" class="submit-btn" id="submit-btn">
+                    <i class="fa-solid fa-circle-notch loading-spinner" id="spinner"></i>
+                    <span id="btn-text">Entrar</span>
+                </button>
+            </form>
+
+            <div class="divider">ou</div>
+
+            <button type="button" class="google-btn" id="google-login-btn">
+                <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google">
+                Continuar com o Google
+            </button>
+        </div>
+
+        <div class="auth-mode-toggle">
+            <span id="toggle-prefix">Não tem uma conta?</span> <span id="toggle-mode-btn">Criar conta</span>
+        </div>
+    </div>
+
+    <div class="right-pane">
+        <div class="right-pane-overlay"></div>
+        <div class="insight-container">
+            <div class="insight-card">
+                <div class="insight-header">
+                    <span id="insight-title">Taxa Básica de Juros & Inflação</span>
+                    <button id="toggle-data-btn" title="Alternar Informação" style="background: transparent; border: none; color: #52525b; cursor: pointer; padding: 4px; border-radius: 4px; transition: color 0.2s;">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                    </button>
+                    <style>#toggle-data-btn:hover { color: #a1a1aa !important; }</style>
+                </div>
+                <div class="insight-value-area">
+                    <h4 id="main-val-title">Taxa Selic Hoje</h4>
+                    <div class="main-val" id="main-val-display">
+                        <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.2rem; color: #a1a1aa;"></i> 
+                    </div>
+                </div>
+                <div>
+                    <h4 id="chart-title-lbl" style="font-size: 0.85rem; color: #71717a; padding-left: 2px;">IPCA Mensal (Últimos 12 Meses)</h4>
+                    <div id="chart-container"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK Integration -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAPjjF6Dc71nmVwdTVBTPfwPudab0VpNJc",
+            authDomain: "smpls-48599.firebaseapp.com",
+            projectId: "smpls-48599",
+            storageBucket: "smpls-48599.firebasestorage.app",
+            messagingSenderId: "388806148095",
+            appId: "1:388806148095:web:bae32aace905298063b1ca"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        
+        // App Check Integrado (Require Google reCAPTCHA v3 or Enterprise on the console)
+        import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js";
+        
+        if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+            self.FIREBASE_APPCHECK_DEBUG_TOKEN = '3b469af1-b203-4c07-b2f5-b3a6d96de5b8';
+        }
+
+        initializeAppCheck(app, {
+             provider: new ReCaptchaV3Provider('6LeekJUtAAAAAFBDnbo2dOOlVAYdmlI1IId8WFNJ'),
+             isTokenAutoRefreshEnabled: true
+        });
+
+        const auth = getAuth(app);
+        const googleProvider = new GoogleAuthProvider();
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                window.location.href = 'index.html';
+            }
+        });
+
+        const form = document.getElementById('login-form');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const submitBtn = document.getElementById('submit-btn');
+        const btnText = document.getElementById('btn-text');
+        const spinner = document.getElementById('spinner');
+        const errorAlert = document.getElementById('error-alert');
+        const errorText = document.getElementById('error-text');
+        const toggleModeBtn = document.getElementById('toggle-mode-btn');
+        const togglePrefix = document.getElementById('toggle-prefix');
+        const mainHeading = document.getElementById('main-heading');
+        const googleLoginBtn = document.getElementById('google-login-btn');
+
+        let isLoginMode = true;
+
+        toggleModeBtn.addEventListener('click', () => {
+            isLoginMode = !isLoginMode;
+            errorAlert.classList.remove('show');
+            if (isLoginMode) {
+                mainHeading.textContent = "Bem-vindo de volta";
+                btnText.textContent = "Entrar";
+                togglePrefix.textContent = "Não tem uma conta?";
+                toggleModeBtn.textContent = "Criar conta";
+            } else {
+                mainHeading.textContent = "Criar uma conta";
+                btnText.textContent = "Criar conta";
+                togglePrefix.textContent = "Já possui uma conta?";
+                toggleModeBtn.textContent = "Entrar";
+            }
+        });
+
+        const showError = (msg) => {
+            errorText.textContent = msg;
+            errorAlert.classList.add('show');
+        };
+
+        const setLoading = (loading) => {
+            submitBtn.disabled = loading;
+            if (loading) {
+                spinner.style.display = 'inline-block';
+            } else {
+                spinner.style.display = 'none';
+            }
+        };
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorAlert.classList.remove('show');
+            
+            const email = emailInput.value.trim();
+            const password = passwordInput.value.trim();
+
+            if (!email || !password) return;
+
+            setLoading(true);
+
+            try {
+                if (isLoginMode) {
+                    await signInWithEmailAndPassword(auth, email, password);
+                } else {
+                    // Bloqueio de e-mails temporários e atacantes bots de registro
+                    const tempMailDomains = ['tempmail.com', '10minutemail.com', 'guerrillamail.com', 'mailinator.com', 'yopmail.com', 'throwawaymail.com', 'temp-mail.org'];
+                    const emailDomain = email.split('@')[1];
+                    if (emailDomain && tempMailDomains.includes(emailDomain.toLowerCase())) {
+                        throw { forceGeneric: "E-mails temporários corporativamente bloqueados." };
+                    }
+                    await createUserWithEmailAndPassword(auth, email, password);
+                }
+            } catch (error) {
+                // Prevenção de Account Enumeration (Nunca detalhar dados para o cliente)
+                let errorMsg = "Ocorreu um erro no servidor.";
+                if (error.forceGeneric) {
+                    errorMsg = error.forceGeneric;
+                } else if (isLoginMode) {
+                    errorMsg = "E-mail ou senha incorretos."; // Estritamente genérico para Login!
+                } else {
+                    errorMsg = "Dados inválidos para criação. Verifique senha ou conflito."; // Genérico para SignUp
+                }
+
+                showError(errorMsg);
+                setLoading(false);
+            }
+        });
+
+        googleLoginBtn.addEventListener('click', async () => {
+            errorAlert.classList.remove('show');
+            try {
+                await signInWithPopup(auth, googleProvider);
+            } catch (error) {
+                let errorMsg = "Erro ao autenticar com Google.";
+                if (error.code !== 'auth/popup-closed-by-user') {
+                    showError(errorMsg);
+                }
+            }
+        });
+
+        // ============================================
+        // Dynamic Chart Widgets Logic
+        // ============================================
+        let currentChart = null;
+        let dMode = 0; // 0 = BCB, 1 = USD/BRL
+
+        function renderChart(options) {
+            if (currentChart) {
+                currentChart.destroy();
+            }
+            currentChart = new ApexCharts(document.querySelector("#chart-container"), options);
+            currentChart.render();
+        }
+
+        async function loadRotativoData() {
+            document.getElementById('insight-title').textContent = "Realidade do Bolso & Crédito";
+            document.getElementById('main-val-title').textContent = "Juros do Cartão (Rotativo)";
+            document.getElementById('chart-title-lbl').textContent = "Custo do Crédito (Últimos 12 Meses)";
+            const display = document.getElementById('main-val-display');
+            display.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.2rem; color: #a1a1aa;"></i>';
+
+            try {
+                // Fetch Rotativo (SGS 20786)
+                const res = await fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.20786/dados/ultimos/12?formato=json');
+                if (res.ok) {
+                    const dataObj = await res.json();
+                    const currentVal = dataObj[dataObj.length - 1].valor;
+                    display.innerHTML = `${currentVal}% <span style="font-size: 0.85rem; color:#ef4444; font-weight:normal;"><i class="fa-solid fa-triangle-exclamation"></i> ao ano</span>`;
+
+                    const labels = dataObj.map(d => d.data.substring(3));
+                    const vals = dataObj.map(d => parseFloat(d.valor));
+
+                    renderChart({
+                        series: [{ name: 'Taxa %', data: vals }],
+                        chart: { type: 'area', height: 260, sparkline: { enabled: true } },
+                        stroke: { curve: 'smooth', width: 3 },
+                        fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.0, stops: [0, 90, 100] } },
+                        colors: ['#ef4444'], // Danger Red
+                        tooltip: { theme: 'dark', y: { formatter: (val) => val + '%' } },
+                        xaxis: { categories: labels }
+                    });
+                }
+            } catch (e) {
+                display.innerHTML = '<span style="font-size: 1rem; color: #ef4444;">Dados indisponíveis</span>';
+            }
+        }
+
+        async function loadINPCData() {
+            document.getElementById('insight-title').textContent = "Realidade do Bolso & Crédito";
+            document.getElementById('main-val-title').textContent = "Inflação Baixa Renda (INPC)";
+            document.getElementById('chart-title-lbl').textContent = "Variação Custo de Vida (Últimos 12 Meses)";
+            const display = document.getElementById('main-val-display');
+            display.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.2rem; color: #a1a1aa;"></i>';
+
+            try {
+                // Fetch INPC (SGS 188)
+                const res = await fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.188/dados/ultimos/12?formato=json');
+                if (res.ok) {
+                    const dataObj = await res.json();
+                    const currentVal = dataObj[dataObj.length - 1].valor;
+                    display.innerHTML = `${currentVal}% <span style="font-size: 0.85rem; color:#f59e0b; font-weight:normal;"><i class="fa-solid fa-cart-shopping"></i> mensal</span>`;
+
+                    const labels = dataObj.map(d => d.data.substring(3));
+                    const vals = dataObj.map(d => parseFloat(d.valor));
+
+                    renderChart({
+                        series: [{ name: 'INPC %', data: vals }],
+                        chart: { type: 'area', height: 260, sparkline: { enabled: true } },
+                        stroke: { curve: 'smooth', width: 3 },
+                        fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.0, stops: [0, 90, 100] } },
+                        colors: ['#f59e0b'], // Warning Orange
+                        tooltip: { theme: 'dark', y: { formatter: (val) => val + '%' } },
+                        xaxis: { categories: labels }
+                    });
+                }
+            } catch (e) {
+                display.innerHTML = '<span style="font-size: 1rem; color: #ef4444;">Dados indisponíveis</span>';
+            }
+        }
+
+        function switchInsightData() {
+            dMode = (dMode + 1) % 2;
+            if (dMode === 0) {
+                loadRotativoData();
+            } else {
+                loadINPCData();
+            }
+        }
+
+        document.getElementById('toggle-data-btn').addEventListener('click', switchInsightData);
+
+        // Initialize background data
+        window.onload = loadRotativoData;
+    </script>
+</body>
+</html>

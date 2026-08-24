@@ -1,0 +1,3380 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Smart Contas Mensais</title>
+<link href="favicon smpls.jpg" rel="icon" type="image/jpeg"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/apexcharts@3.45.1/dist/apexcharts.min.js"></script>
+<link href="fatura_style.css" rel="stylesheet"/>
+
+
+<style>
+    :root {
+      --bg-dark: #121418;
+      --glass-bg: rgba(26, 28, 32, 0.7);
+      --glass-border: var(--glass-border);
+      --primary: #F84525;
+      --primary-hover: #FC5E41;
+      --success: #4DDE80;
+      --danger: #ef4444;
+      --warning: #F3C033;
+      --text-main: #ffffff;
+      --text-muted: #94A3B8;
+      --card-bg: #1A1C20;
+      --sidebar-bg: #15171B;
+      --input-bg: var(--glass-border);
+      --modal-bg: #1A1C20;
+      --row-hover: var(--glass-border);
+      --chart-title: #ffffff;
+
+      --grad-purple: linear-gradient(135deg, #F3C033, #F99B20);
+      --grad-blue: linear-gradient(135deg, #FC5E41, #F84525);
+    }
+
+    body.light-theme {
+      --bg-dark: #f5f5f5;
+      --glass-bg: rgba(255, 255, 255, 0.9);
+      --glass-border: rgba(0, 0, 0, 0.1);
+      --primary: #F84525;
+      --primary-hover: #DE3D20;
+      --success: #4DDE80;
+      --danger: #ef4444;
+      --warning: #F3C033;
+      --text-main: #1e1e1e;
+      --text-muted: #64748b;
+      --card-bg: #ffffff;
+      --sidebar-bg: #ffffff;
+      --input-bg: rgba(0, 0, 0, 0.03);
+      --modal-bg: #ffffff;
+      --row-hover: rgba(0, 0, 0, 0.04);
+      --chart-title: #334155;
+
+      --grad-purple: linear-gradient(135deg, #F3C033, #F99B20);
+      --grad-blue: linear-gradient(135deg, #FC5E41, #F84525);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'JetBrains Mono', 'Consolas', monospace;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    body.ready {
+      opacity: 1;
+    }
+
+    .background-animation {
+      display: none;
+    }
+
+    .app-container {
+      display: flex;
+      width: 100vw;
+      height: 100vh;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 260px;
+      height: 100vh;
+      background: var(--sidebar-bg);
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      font-family: 'Inter', sans-serif;
+      border-right: 1px solid var(--glass-border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 2.2rem 1.5rem 1rem 1.5rem;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo i {
+      font-size: 26px;
+      color: var(--primary);
+    }
+
+    .brand-logo h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.5px;
+    }
+
+    .sidebar-section {
+      padding: 0;
+      margin-top: 1rem;
+    }
+
+    .sidebar-section-title {
+      display: none;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 500;
+      text-align: left;
+      padding: 14px 1.5rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      position: relative;
+      transition: color 0.2s;
+    }
+
+    .nav-tab i {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      width: 20px;
+      text-align: center;
+      transition: color 0.2s;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-main);
+    }
+
+    .nav-tab:hover i {
+      color: var(--text-main);
+    }
+
+    .nav-tab.active {
+      color: var(--text-main);
+      font-weight: 600;
+      background: transparent;
+    }
+
+    .nav-tab.active i {
+      color: var(--primary);
+    }
+
+    .nav-tab.active::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 4px;
+      height: 32px;
+      background: var(--primary);
+      border-radius: 4px 0 0 4px;
+    }
+
+    .months-selector {
+      margin-top: auto;
+      padding: 1.5rem;
+      border-top: 1px solid var(--glass-border);
+    }
+
+    .styled-select {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0;
+      font-size: 0.95rem;
+      outline: none;
+      cursor: pointer;
+      width: 100%;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      appearance: none;
+    }
+
+    .styled-select:hover,
+    .styled-select:focus {
+      color: var(--text-main);
+      box-shadow: none;
+      background: transparent;
+    }
+
+    .styled-select option {
+      background: var(--sidebar-bg);
+      color: var(--text-main);
+    }
+
+    .sidebar-actions {
+      padding: 0 1.5rem 1.5rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .sidebar-actions .action-btn.outline-btn {
+      border-radius: 6px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      color: var(--text-muted) !important;
+      background: transparent;
+      border: none !important;
+      text-align: left;
+      padding: 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 16px;
+    }
+    
+    .sidebar-actions .action-btn.outline-btn:hover {
+      color: var(--text-main) !important;
+      background: transparent;
+      transform: none;
+    }
+
+    .views-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    .view {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      padding: 2rem;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .view.active-view {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .main-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .main-header h2 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    /* Dashboard Grid Layout (Mirrors the provided screenshot) */
+    .dash-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-auto-rows: 145px; /* Rigid row height prevents infinite chart loop */
+      gap: 1rem;
+      grid-auto-flow: dense;
+    }
+
+    .drag-handle {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      color: var(--text-muted);
+      cursor: grab;
+      font-size: 1.1rem;
+      opacity: 0.3;
+      transition: opacity 0.2s;
+      z-index: 10;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .corner-resize {
+      position: absolute;
+      bottom: 0px;
+      right: 0px;
+      width: 14px;
+      height: 14px;
+      cursor: nwse-resize;
+      z-index: 20;
+    }
+    
+    .corner-resize::after {
+      content: '';
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      width: 6px;
+      height: 6px;
+      border-right: 2px solid var(--text-muted);
+      border-bottom: 2px solid var(--text-muted);
+      border-bottom-right-radius: 1px;
+      opacity: 0.3;
+      transition: opacity 0.2s;
+    }
+
+    .glass-card:hover .corner-resize::after {
+      opacity: 0.8;
+    }
+
+    .glass-card:hover .drag-handle {
+      opacity: 0.5;
+    }
+
+    .glass-card:hover .drag-handle:hover {
+      opacity: 1;
+    }
+
+    .glass-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(var(--blur-amount));
+      -webkit-backdrop-filter: blur(var(--blur-amount));
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      padding: 1.2rem;
+      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .glass-card > h3 { margin-top: 0; }
+    
+    .glass-card > div[id^="chart-"] {
+      flex: 1;
+      min-height: 150px;
+      height: 100%;
+    }
+
+    .dash-metric {
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .grad-card-purple {
+      background: var(--grad-purple) !important;
+      border: none !important;
+      box-shadow: 0 10px 25px -5px rgba(168, 85, 247, 0.4) !important;
+    }
+
+    .grad-card-purple h3,
+    .grad-card-purple h2,
+    .grad-card-purple span {
+      color: #ffffff !important;
+    }
+
+    .grad-card-blue {
+      background: var(--grad-blue) !important;
+      border: none !important;
+      box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.4) !important;
+    }
+
+    .grad-card-blue h3,
+    .grad-card-blue h2,
+    .grad-card-blue span {
+      color: #ffffff !important;
+    }
+
+    .dash-metric h3 {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .dash-metric h2 {
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+
+    .saldo-color {
+      color: #60a5fa;
+    }
+
+    .despesa-color {
+      color: #f87171;
+    }
+
+    .chart-wrapper {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .chart-wrapper h3 {
+      font-size: 0.95rem;
+      font-weight: 500;
+      margin-bottom: 0px;
+      margin-left: 10px;
+      margin-top: 10px;
+      color: var(--chart-title);
+    }
+
+    .col-span-1 {
+      grid-column: span 1;
+    }
+
+    .col-span-2 {
+      grid-column: span 2;
+    }
+
+    .row-span-1 {
+      grid-row: span 1;
+    }
+
+    .row-span-2 {
+      grid-row: span 2;
+    }
+
+    /* Lancamentos View (Current Tables) */
+    .dashboard-cards-linear {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .linear-card {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.2rem;
+    }
+
+    .linear-card i {
+      font-size: 1.4rem;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--input-bg);
+    }
+
+    .linear-val h3 {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .linear-val p {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      text-align: left;
+      padding: 1rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    td {
+      padding: 1rem;
+      border-bottom: 1px solid var(--glass-border);
+      vertical-align: middle;
+      font-size: 0.95rem;
+    }
+
+    tbody tr:hover {
+      background: var(--row-hover);
+    }
+
+    tfoot td {
+      border-top: 2px solid var(--glass-border);
+      border-bottom: none;
+      font-size: 1.1rem;
+      padding-top: 1.2rem;
+    }
+
+    .status-badge {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-ok {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
+    }
+
+    .status-pendente {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--warning);
+    }
+
+    .action-btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .primary-btn {
+      background: var(--input-bg);
+      color: var(--text-main);
+      box-shadow: none;
+      border: 1px solid var(--glass-border);
+    }
+
+    .primary-btn:hover {
+      background: var(--glass-border);
+      transform: none;
+    }
+
+    .outline-btn {
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border) !important;
+      color: var(--text-main) !important;
+    }
+
+    .outline-btn:hover {
+      background: var(--row-hover);
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .icon-btn:hover {
+      background: var(--input-bg);
+      color: var(--text-main);
+    }
+
+    .icon-btn.delete:hover {
+      color: var(--danger);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 1;
+      transition: 0.3s;
+    }
+
+    .modal-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal {
+      width: 90%;
+      max-width: 420px;
+      background: var(--modal-bg);
+      padding: 0;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      transform: translateY(0);
+      transition: 0.3s;
+    }
+
+    .modal-overlay.hidden .modal {
+      transform: translateY(20px);
+    }
+
+    .modal-header {
+      padding: 1.2rem;
+      border-bottom: 1px solid var(--glass-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .close-modal {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.2rem;
+    }
+
+    .modal-body {
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-body label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .input-field:focus {
+      border-color: var(--primary);
+    }
+
+    .checkbox-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      margin-top: 5px;
+      font-size: 0.9rem;
+    }
+
+    .modal-footer {
+      padding: 1.2rem;
+      border-top: 1px solid var(--glass-border);
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* ApexCharts Dark Theme overrides */
+    .apexcharts-tooltip,
+    .apexcharts-tooltip-title {
+      background: var(--modal-bg) !important;
+      border: 1px solid var(--glass-border) !important;
+      color: var(--text-main) !important;
+      font-family: 'Inter', sans-serif !important;
+    }
+
+    .apexcharts-legend-text {
+      color: var(--text-muted) !important;
+    }
+
+    .inline-val-input {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      font-weight: 600;
+      width: 100px;
+      padding: 4px 8px;
+      outline: none;
+      border-radius: 4px;
+      transition: 0.2s;
+      text-align: right;
+    }
+
+    .inline-val-input:focus,
+    .inline-val-input:hover {
+      background: var(--input-bg);
+      border-color: var(--glass-border);
+    }
+
+    .inline-val-container {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      justify-content: flex-start;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--glass-border);
+      border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--glass-border);
+    }
+  </style>
+<!-- dependencias do leitor de fatura -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://unpkg.com/@phosphor-icons/web@2.0.3"></script>
+<!-- Firebase Auth Guard & Cloud Database Engine -->
+<script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+      import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+      import { getFirestore, doc, setDoc, getDoc, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+      const firebaseConfig = {
+          apiKey: "AIzaSyAPjjF6Dc71nmVwdTVBTPfwPudab0VpNJc",
+          authDomain: "smpls-48599.firebaseapp.com",
+          projectId: "smpls-48599",
+          storageBucket: "smpls-48599.firebasestorage.app",
+          messagingSenderId: "388806148095",
+          appId: "1:388806148095:web:bae32aace905298063b1ca"
+      };
+
+      const app = initializeApp(firebaseConfig);
+      
+      // AppCheck Integration (Requires Recaptcha v3 setup in Firebase Console before deploy)
+      import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js";
+      
+      if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+          self.FIREBASE_APPCHECK_DEBUG_TOKEN = '3b469af1-b203-4c07-b2f5-b3a6d96de5b8';
+      }
+
+      initializeAppCheck(app, {
+           provider: new ReCaptchaV3Provider('6LeekJUtAAAAAFBDnbo2dOOlVAYdmlI1IId8WFNJ'),
+           isTokenAutoRefreshEnabled: true
+      });
+
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+      let currentUserUID = null;
+      
+      // Make logout function global so other scripts/buttons can access it if needed
+      window.firebaseLogout = () => {
+          signOut(auth).then(() => {
+              window.location.href = 'login.html';
+          });
+      };
+
+      // Global Audit Logger
+      window.logAuditEvent = async (actionDesc) => {
+          if (!currentUserUID) return;
+          try {
+              await addDoc(collection(db, 'audit_logs'), {
+                  uid: currentUserUID,
+                  action: actionDesc,
+                  timestamp: serverTimestamp()
+              });
+          } catch(e) {
+              console.error("Audit Log bloqueado ou falhou:", e);
+          }
+      };
+
+      // Global Cloud Save Dispatcher (Called by your application when data changes)
+      window.smplsCloudSave = async (dataPackage) => {
+          if (!currentUserUID) return;
+          try {
+              await setDoc(doc(db, "usuarios", currentUserUID), dataPackage, { merge: true });
+          } catch(e) {
+              console.error("Erro ao salvar na nuvem:", e);
+          }
+      };
+
+      onAuthStateChanged(auth, async (user) => {
+          if (!user) {
+              window.location.href = 'login.html';
+          } else {
+              currentUserUID = user.uid;
+              
+              try {
+                  const cloudDoc = await getDoc(doc(db, "usuarios", user.uid));
+                  
+                  if (cloudDoc.exists()) {
+                      // Already has data in the cloud, load it.
+                      if(window.smplsCloudLoad) window.smplsCloudLoad(cloudDoc.data());
+                      document.body.classList.add('ready');
+                  } else {
+                      // PRIMEIRA VEZ NA NUVEM! Caminhão de Mudança em Ação
+                      // Pega tudo do antigo localStorage
+                      console.log("Iniciando Migração Local -> Cloud...");
+                      const oldHistory = JSON.parse(localStorage.getItem('FinDash_HistoryData')) || [];
+                      const oldCategories = JSON.parse(localStorage.getItem('FinDash_CustomCategories')) || {};
+                      const oldGrid = JSON.parse(localStorage.getItem('SMPLS_GridStackLayout_v5')) || [];
+                      let oldRendas = {};
+                      
+                      const oldDataPackage = {
+                          history: oldHistory,
+                          categories: oldCategories,
+                          layout: oldGrid,
+                          rendas: {} // To simulate if there was an appRendas key.
+                      };
+                      
+                      // Push to Cloud for the first and final time
+                      await setDoc(doc(db, "usuarios", user.uid), oldDataPackage);
+                      
+                      console.log("Migração Completa!");
+                      if(window.smplsCloudLoad) window.smplsCloudLoad(oldDataPackage);
+                      document.body.classList.add('ready');
+                  }
+              } catch(e) {
+                  // Fallback if rules block or offline
+                  const fallBackData = { 
+                      history: JSON.parse(localStorage.getItem('FinDash_HistoryData')) || [],
+                      categories: JSON.parse(localStorage.getItem('FinDash_CustomCategories')) || {},
+                      layout: JSON.parse(localStorage.getItem('SMPLS_GridStackLayout_v5')) || []
+                  };
+                  if(window.smplsCloudLoad) window.smplsCloudLoad(fallBackData);
+                  document.body.classList.add('ready');
+              }
+          }
+      });
+    // Utility function: Auto-escapes variables in HTML dynamically injected to prevent XSS
+    window.escapeHTML = function (str) {
+      if (typeof str !== 'string') return str;
+      return str.replace(/[&<>'"]/g, 
+        tag => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            "'": '&#39;',
+            '"': '&quot;'
+        }[tag] || tag));
+    };
+
+    // Fast-boot: Start UI with local cache immediately instead of waiting for cloud.
+    window.addEventListener('DOMContentLoaded', () => {
+        const fallBackData = { 
+            history: JSON.parse(localStorage.getItem('FinDash_HistoryData')) || [],
+            categories: JSON.parse(localStorage.getItem('FinDash_CustomCategories')) || {},
+            layout: JSON.parse(localStorage.getItem('SMPLS_GridStackLayout_v5')) || []
+        };
+        // Boot up before sync
+        if(window.smplsCloudLoad) window.smplsCloudLoad(fallBackData);
+    });
+  </script>
+<script src="parsers/nubank.js"></script>
+<script src="parsers/itau.js"></script>
+<script src="fatura_app.js?v=6"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/gridstack.js/9.2.2/gridstack.min.css" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gridstack.js/9.2.2/gridstack-all.js"></script>
+</head>
+<body>
+<div class="background-animation">
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+</div>
+<div class="app-container">
+<!-- Sidebar -->
+<aside class="sidebar">
+<div class="brand" style="align-items: flex-start; justify-content: space-between;">
+<div class="brand-logo" style="flex-direction: column; align-items: flex-start; gap: 8px;">
+<img alt="Logo SMPLS" src="logo smpls.jpg" style="height: 84px; width: auto; object-fit: contain; border-radius: 10px;"/>
+<h1 style="margin-left: 0; font-size: 1.6rem;">SMPLS<span style="color: var(--primary);">.</span></h1>
+</div>
+<button class="icon-btn" id="theme-toggle" style="background: var(--glass-border); width: 32px; height: 32px; border-radius: 6px;"><i class="fa-solid fa-sun" style="font-size: 14px; color: var(--warning);"></i></button>
+</div>
+<div class="sidebar-section">
+<h3 class="sidebar-section-title">Geral</h3>
+<div class="nav-tabs">
+<button class="nav-tab active" data-target="view-dashboard"><i class="fa-solid fa-chart-simple"></i>
+            Dashboard</button>
+<button class="nav-tab" data-target="view-lancamentos"><i class="fa-solid fa-list-check"></i> Lançamentos</button>
+</div>
+</div>
+<div class="sidebar-section" style="margin-top: 5px;">
+<h3 class="sidebar-section-title">Módulo Fatura</h3>
+<div class="nav-tabs">
+<button class="nav-tab" data-target="view-fatura"><i class="fa-solid fa-file-invoice-dollar"></i> Importar Fatura</button>
+<button class="nav-tab" data-target="view-fatura-history"><i class="fa-solid fa-chart-pie"></i> Análise de Crédito</button>
+</div>
+</div>
+<div class="months-selector">
+<h3 class="sidebar-section-title" style="margin-bottom: 6px;">Histórico (Meses)</h3>
+<select class="styled-select" id="month-select"></select>
+</div>
+<div class="sidebar-actions">
+<button class="action-btn outline-btn" id="add-month-btn" style="width:100%; display: flex; justify-content: flex-start; gap: 8px;"><i class="fa-solid fa-calendar-plus" style="color: var(--primary);"></i> Novo Período</button>
+<button class="action-btn outline-btn" id="export-data-btn" style="width:100%; display: flex; justify-content: flex-start; gap: 8px;"><i class="fa-solid fa-download" style="color: var(--warning);"></i> Backup de Dados</button>
+<button class="action-btn outline-btn" id="logout-btn" onclick="if(window.firebaseLogout) window.firebaseLogout();" style="width:100%; display: flex; justify-content: flex-start; gap: 8px; border-color: rgba(239, 68, 68, 0.3) !important; color: var(--danger) !important; margin-top: 10px;">
+<i class="fa-solid fa-right-from-bracket" style="color: var(--danger);"></i> Sair
+        </button>
+</div>
+</aside>
+<!-- Views Container -->
+<div class="views-container">
+<!-- Dashboard View -->
+<main class="view active-view" id="view-dashboard">
+<header class="main-header">
+<div>
+<h2>Visão Geral</h2>
+<p class="subtitle" id="dash-subtitle">Visão estratégica do mês selecionado</p>
+</div>
+</header>
+<div class="grid-stack">
+<!-- Metric Cards -->
+<div class="grid-stack-item" gs-x="0" gs-y="0" gs-w="3" gs-h="1" gs-id="card-saldo"><div class="grid-stack-item-content glass-card dash-metric grad-card-purple" id="card-saldo">
+<h3 style="opacity: 0.85;">Saldo do mês (Livre)</h3>
+<h2 id="dash-saldo">R$ 0,00</h2>
+</div></div>
+<div class="grid-stack-item" gs-x="3" gs-y="0" gs-w="3" gs-h="1" gs-id="card-despesa"><div class="grid-stack-item-content glass-card dash-metric grad-card-blue" id="card-despesa">
+<h3 style="opacity: 0.85;">Despesas do mês</h3>
+<h2 id="dash-despesa">R$ 0,00</h2>
+</div></div>
+<div class="grid-stack-item" gs-x="6" gs-y="0" gs-w="3" gs-h="1" gs-id="card-retornar"><div class="grid-stack-item-content glass-card dash-metric " id="card-retornar" style="background: linear-gradient(135deg, var(--glass-border), rgba(255,255,255,0.01)); border: 1px solid var(--glass-border); cursor: default;" title="Soma de todas as parcelas futuras que retornarão ao seu limite.">
+<h3 style="opacity: 0.9; color: #fff;"><i class="fa-solid fa-piggy-bank" style="color: #fff;"></i> Crédito a Retornar</h3>
+<h2 id="dash-limite-retornar" style="color: #fff;">R$ 0,00</h2>
+</div></div>
+<div class="grid-stack-item" gs-x="9" gs-y="0" gs-w="3" gs-h="1" gs-id="card-renda"><div class="grid-stack-item-content glass-card dash-metric" id="card-renda" onclick="document.getElementById('edit-renda-btn').click()" style="background: linear-gradient(135deg, var(--warning), var(--primary-hover)); border: none; box-shadow: 0 10px 25px -5px rgba(248, 69, 37, 0.4); cursor: pointer;" title="Clique para editar valores manuais">
+<h3 style="opacity: 0.9; color: #fff;"><i class="fa-solid fa-wallet"></i> Renda do Mês</h3>
+<h2 id="dash-renda-final" style="color: #fff;">R$ 0,00</h2>
+</div></div>
+<!-- Fatura Cards (Generated Dynamically via JS by parsing /cartoes) -->
+<!-- Donut Month Categ -->
+<div class="grid-stack-item" gs-x="0" gs-y="1" gs-w="4" gs-h="3" gs-id="card-donut-mes"><div class="grid-stack-item-content glass-card chart-wrapper" id="card-donut-mes">
+<h3>Despesas no Mês</h3>
+<div id="chart-donut-mes" style="margin-top:10px;"></div>
+</div></div>
+<!-- Donut Year Categ -->
+<div class="grid-stack-item" gs-x="4" gs-y="1" gs-w="4" gs-h="3" gs-id="card-donut-ano"><div class="grid-stack-item-content glass-card chart-wrapper" id="card-donut-ano">
+<h3>Despesas no Ano</h3>
+<div id="chart-donut-ano" style="margin-top:10px;"></div>
+</div></div>
+<div class="grid-stack-item" gs-x="0" gs-y="4" gs-w="8" gs-h="3" gs-id="card-analise"><div class="grid-stack-item-content glass-card dash-metric" id="card-analise" style="">
+<h3 style="margin-bottom: 0;">Análise Mensal</h3>
+<div id="chart-analise"></div>
+</div></div>
+<!-- Parcelas do Mês -->
+<div class="grid-stack-item" gs-x="8" gs-y="1" gs-w="4" gs-h="12" gs-id="card-parcelas"><div class="grid-stack-item-content glass-card chart-wrapper" id="card-parcelas" style="overflow-y: hidden; display: flex; flex-direction: column;">
+<h3 style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              Contas Parceladas <span id="dash-parcelas-count" style="font-size: 10px; padding: 2px 6px; background: var(--glass-border); border-radius: 4px; font-weight: normal; color: var(--text-muted);">0</span>
+</h3>
+<div id="dash-parcelas-list" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 5px; margin-top: 5px;">
+<!-- Populado via JS -->
+</div>
+</div></div>
+<!-- Horizontal Bar Top Expenses -->
+<div class="grid-stack-item" gs-x="0" gs-y="10" gs-w="8" gs-h="3" gs-id="card-top-despesas"><div class="grid-stack-item-content glass-card chart-wrapper" id="card-top-despesas">
+<h3>Maiores Despesas (Mês)</h3>
+<div id="chart-top-despesas" style="margin-top:10px;"></div>
+</div></div>
+<div class="grid-stack-item" gs-x="0" gs-y="7" gs-w="8" gs-h="3" gs-id="card-linha-ano"><div class="grid-stack-item-content glass-card dash-metric" id="card-linha-ano" style="">
+<h3 style="margin-bottom: 0;">Evolução de Patrimônio (Receita x Despesa)</h3>
+<div id="chart-linha-ano"></div>
+</div></div>
+</div></main>
+<!-- Lançamentos View -->
+<main class="view" id="view-lancamentos">
+<header class="main-header">
+<div>
+<h2 id="current-month-display">Mês Atual</h2>
+<p class="subtitle">Gerenciamento de contas e recebíveis.</p>
+</div>
+<div class="header-actions">
+<button class="action-btn outline-btn" id="edit-renda-btn"><i class="fa-solid fa-sack-dollar"></i>
+              Rendimentos</button>
+<button class="action-btn primary-btn" id="new-account-btn"><i class="fa-solid fa-plus"></i> Lançar
+              Conta</button>
+</div>
+</header>
+<section class="dashboard-cards-linear">
+<div class="glass-card linear-card">
+<i class="fa-solid fa-sack-dollar" style="color:#00cc6a;"></i>
+<div class="linear-val">
+<h3>Renda Total</h3>
+<p id="renda-total">R$ 0,00</p>
+</div>
+</div>
+<div class="glass-card linear-card">
+<i class="fa-solid fa-money-bill-trend-up" style="color:#e81123;"></i>
+<div class="linear-val">
+<h3>Gasto Total</h3>
+<p id="total-gasto">R$ 0,00</p>
+</div>
+</div>
+<div class="glass-card linear-card">
+<i class="fa-solid fa-piggy-bank" style="color:#0078d4;"></i>
+<div class="linear-val">
+<h3>Sobra</h3>
+<p id="sobra-mes">R$ 0,00</p>
+</div>
+</div>
+<div class="glass-card linear-card">
+<i class="fa-solid fa-check-double" style="color:#ffb900;"></i>
+<div class="linear-val">
+<h3>Contas Pagas</h3>
+<p id="contas-pagas">0/0</p>
+</div>
+</div>
+</section>
+<section class="glass-card" style="flex:1; padding: 1.5rem; display:flex; flex-direction:column; overflow:hidden;">
+<div style="overflow-y:auto; flex:1;">
+<table id="accounts-table">
+<thead>
+<tr>
+<th>Conta / Descrição</th>
+<th>Categoria</th>
+<th>Valor</th>
+<th>Status</th>
+<th style="text-align:right;">Ações</th>
+</tr>
+</thead>
+<tbody id="accounts-tbody"></tbody>
+<tfoot id="accounts-tfoot">
+<tr>
+<td colspan="2"><strong>Total</strong></td>
+<td colspan="3" id="total-table-value"><strong>R$ 0,00</strong></td>
+</tr>
+</tfoot>
+</table>
+</div>
+</section>
+</main>
+<!-- Fatura View -->
+<main class="view" id="view-fatura" style="overflow-y: auto;">
+<header class="main-header">
+<div>
+<h2>Leitor de Fatura</h2>
+<p class="subtitle">Importe e integre sua fatura Nubank nas Contas Mensais</p>
+</div>
+<div class="header-actions">
+<button class="action-btn outline-btn" id="btn-export"><i class="fa-solid fa-download"></i> Gerar Comparação
+              JSON</button>
+<button class="action-btn primary-btn" id="fatura-inject-btn"><i class="fa-solid fa-bolt"></i> Lançar
+              Despesa no Mês</button>
+</div>
+</header>
+<div style="display:flex; flex-direction:column; gap: 30px;">
+<div id="view-overview">
+<header class="top-header" style="display:none;">
+<div class="title-area">
+<h1>Visão Geral</h1>
+<p>Análise inteligente de gastos do mês reportado</p>
+</div>
+</header>
+<!-- Import Area -->
+<section class="import-section glass-card">
+<div class="import-card" id="drop-current">
+<i class="ph ph-file-pdf"></i>
+<h3>Importar Fatura (PDF)</h3>
+<p>Arraste seu arquivo Nubank do mês atual</p>
+<input accept=".pdf" hidden="" id="file-current" type="file"/>
+</div>
+<div class="import-card" id="drop-previous">
+<i class="ph ph-file-dashed"></i>
+<h3>Relatório Anterior (JSON)</h3>
+<p>Suba o relatório do último mês para comparação</p>
+<input accept=".json" hidden="" id="file-previous" type="file"/>
+</div>
+</section>
+<!-- Summary Cards -->
+<section class="metrics-grid">
+<div class="metric-card glass-card">
+<div class="metric-icon"><i class="ph ph-money"></i></div>
+<div class="metric-info">
+<span class="label">Fatura Atual Total</span>
+<h2 id="total-current">R$ 0,00</h2>
+</div>
+</div>
+<div class="metric-card glass-card highlight-card">
+<div class="metric-icon"><i class="ph ph-trend-down"></i></div>
+<div class="metric-info">
+<span class="label">Comparativo Último Mês</span>
+<h2 id="total-diff">--</h2>
+</div>
+</div>
+<div class="metric-card glass-card" id="card-future" style="cursor: pointer; position: relative;" title="Clique para ir à aba de Parcelas Futuras">
+<div class="metric-icon"><i class="ph ph-calendar-blank"></i></div>
+<div class="metric-info">
+<span class="label" style="display: flex; align-items: center; gap: 6px;">Dívidas em Parcelas Futuras
+                    <i class="ph ph-arrow-right" style="opacity: 0.6;"></i></span>
+<h2 id="total-future">R$ 0,00</h2>
+</div>
+</div>
+<div class="metric-card glass-card">
+<div class="metric-icon"><i class="ph ph-bank"></i></div>
+<div class="metric-info" style="flex: 1; min-width: 0;">
+<span class="label" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    Limite do Cartão
+                    <div style="display: flex; align-items: center; gap: 4px; background: rgba(0, 230, 242, 0.1); border-radius: 4px; padding: 2px 8px; border: 1px solid rgba(0,230,242,0.3);">
+<span style="color: var(--accent-cyan); font-weight: bold; font-size: 13px;">R$</span>
+<span id="input-limit-total" style="color: var(--accent-cyan); font-weight: bold; font-size: 14px; margin-left: 4px; padding-right: 4px;">0,00</span>
+</div>
+</span>
+<div class="limit-progress-container">
+<div class="limit-progress-fill" id="limit-progress-bar"></div>
+</div>
+<h2 id="label-limit-avail" style="font-size: 16px; margin-top: 10px; font-weight: 500; white-space: nowrap;">Disponível: R$
+                    0,00</h2>
+</div>
+</div>
+</section>
+<!-- Charts Area -->
+<section class="charts-grid">
+<div class="chart-container glass-card">
+<h3>Gastos por Categoria</h3>
+<div class="canvas-wrapper">
+<canvas id="categoryChart"></canvas>
+</div>
+</div>
+<div class="chart-container glass-card" style="overflow-x: auto; overflow-y: hidden;">
+<h3>Evolução Mensal (Com Parceladas)</h3>
+<div class="canvas-wrapper" style="position: relative; height: 350px; min-width: 600px;">
+<canvas id="timelineChart"></canvas>
+</div>
+</div>
+</section>
+<!-- Detail Table -->
+<section class="details-section glass-card">
+<div class="details-header">
+<h3>Detalhamento da Fatura Atual</h3>
+<div class="table-controls">
+<div class="search-box">
+<i class="ph ph-magnifying-glass"></i>
+<input id="search-input" placeholder="Pesquisar loja ou transação..." type="text"/>
+</div>
+<select class="custom-select" id="category-filter">
+<option value="ALL">Todas as Categorias</option>
+</select>
+<button class="action-btn" id="clear-filters" style="padding: 10px 16px; font-size: 14px; width:auto; border-radius: 8px;">
+                    Limpar
+                  </button>
+</div>
+</div>
+<div class="table-responsive">
+<table class="data-table">
+<thead>
+<tr>
+<th>Data</th>
+<th>Descrição</th>
+<th>Categoria</th>
+<th>Tipo</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody id="table-body">
+<tr>
+<td class="empty-state" colspan="5">Importe sua fatura para começar.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</div> <!-- Fim de view-overview -->
+<hr style="border:0; border-top: 1px dashed var(--glass-border); margin: 0;"/>
+<div id="view-future">
+<header class="top-header" style="display:none;">
+<div class="title-area">
+<h1>Parcelas Futuras</h1>
+<p>Acompanhamento detalhado das suas compras parceladas que afetarão limites futuros</p>
+</div>
+</header>
+<section class="details-section glass-card">
+<div class="details-header" style="justify-content: space-between;">
+<div>
+<h3>Dívidas Pendentes para a Frente</h3>
+<p style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">Valores referentes a meses que
+                    ainda não chegaram.</p>
+</div>
+<h2 id="view-future-total" style="color: var(--accent-red);">R$ 0,00</h2>
+</div>
+<div class="table-responsive" style="max-height: 500px;">
+<table class="data-table">
+<thead>
+<tr>
+<th>Descrição da Compra</th>
+<th>Parcela Atual</th>
+<th>Valor Mensal</th>
+<th>Valor Total Preso</th>
+</tr>
+</thead>
+<tbody id="view-future-body">
+<tr>
+<td class="empty-state" colspan="4">Nenhuma parcela pendente ou importe a fatura primeiro.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+<hr style="border:0; border-top: 1px dashed var(--glass-border); margin: 0;"/>
+<div id="view-settings">
+<header class="top-header" style="display:none;">
+<div class="title-area">
+<h1>Configurações do Sistema</h1>
+<p>Gerenciamento da memória aprendida localmente e formatação do aplicativo</p>
+</div>
+</header>
+<section class="details-section glass-card">
+<div class="details-header" style="justify-content: space-between;">
+<div>
+<h3>Banco de Memória de Categorias</h3>
+<p style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">Listagem de regras de
+                    categorização que o sistema aprendeu com base em suas classificações passadas.</p>
+</div>
+<button class="action-btn" id="btn-forget-all" style="background: rgba(239, 68, 68, 0.1); color: var(--accent-red); border: 1px solid rgba(239, 68, 68, 0.2); width: auto; font-size: 14px; padding: 10px 20px;">
+<i class="ph ph-trash"></i> Resetar Formatação Total
+                </button>
+</div>
+<div class="table-responsive" style="max-height: 400px;">
+<table class="data-table">
+<thead>
+<tr>
+<th>Descrição Capturada do Lojista</th>
+<th>Categoria Memorizada</th>
+<th style="width: 100px; text-align: center;">Ação</th>
+</tr>
+</thead>
+<tbody id="memory-table-body">
+<tr>
+<td class="empty-state" colspan="3">Sem regras cadastradas. Modifique a categoria de uma fatura
+                        para ensinar o sistema.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+</div>
+</main>
+<!-- Fatura History View -->
+<main class="view" id="view-fatura-history" style="overflow-y: auto;">
+<header class="main-header">
+<div>
+<h2>Análise do Cartão</h2>
+<p class="subtitle">Histórico e evolução das suas faturas consolidadas</p>
+</div>
+</header>
+<div style="margin-top: 20px;">
+<div id="view-history">
+<header class="top-header" style="display:none;">
+<div class="title-area">
+<h1>Histórico Temporal</h1>
+<p>Acompanhe a evolução de limites e faturas ao longo do ano cruzando múltiplos relatórios</p>
+</div>
+</header>
+<section class="import-section glass-card" style="grid-template-columns: 1fr;">
+<div class="import-card" id="drop-history">
+<i class="ph ph-folder-open"></i>
+<h3>Subir Base de Relatórios</h3>
+<p>Selecione e suba múltiplos arquivos das "Faturas..." antigas ao mesmo tempo</p>
+</div>
+<input accept=".pdf, .json, application/pdf, application/json" hidden="" id="file-history" multiple="" type="file"/>
+</section>
+<!-- Month Selection Toggles -->
+<section class="glass-card" style="margin-bottom: 25px; padding: 20px;">
+<h3 style="margin-bottom: 12px; font-size: 14px; color: var(--text-main);">Meses Selecionados para Análise:</h3>
+<div id="history-month-toggles" style="display: flex; gap: 10px; flex-wrap: wrap;"></div>
+</section>
+<section class="charts-grid" style="grid-template-columns: repeat(2, 1fr);">
+<div class="chart-container glass-card" style="grid-column: span 2; height: 500px;">
+<h3>Evolução dos Relatórios Históricos</h3>
+<div class="canvas-wrapper" style="height: 420px; position: relative;">
+<canvas id="macroHistoryChart"></canvas>
+</div>
+</div>
+<div class="chart-container glass-card" style="height: 450px;">
+<h3>Composição Mensal por Categoria</h3>
+<div class="canvas-wrapper" style="height: 380px; position: relative;">
+<canvas id="historyCategoryChart"></canvas>
+</div>
+</div>
+<div class="chart-container glass-card" style="height: 450px;">
+<h3>Média Geral Escalonada (Todos os Meses)</h3>
+<div class="canvas-wrapper" style="height: 380px; position: relative;">
+<canvas id="historyAveragesChart"></canvas>
+</div>
+</div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</div>
+<!-- Modals -->
+<div class="modal-overlay hidden" id="modal-history-details" style="z-index: 9999;">
+<div class="modal" style="max-width: 650px; width: 95%;">
+<div class="modal-header">
+<h3 id="history-details-title">Transações</h3><button class="close-modal" onclick="document.getElementById('modal-history-details').classList.add('hidden')"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<div class="modal-body" style="padding: 15px;">
+<div style="font-size:13px; color:var(--text-muted); margin-bottom: 10px;">Modificar a categoria aqui ensinará a
+          IA em todas as faturas.</div>
+<div style="max-height: 400px; overflow-y: auto;">
+<table class="styled-table" style="width: 100%;">
+<thead>
+<tr>
+<th style="padding: 8px;">Data</th>
+<th style="padding: 8px;">Descrição</th>
+<th style="padding: 8px;">Correção</th>
+<th style="padding: 8px; text-align:right;">Valor</th>
+</tr>
+</thead>
+<tbody id="history-details-tbody"></tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+<div class="modal-overlay hidden" id="modal-month">
+<div class="modal">
+<div class="modal-header">
+<h3>Novo Mês</h3><button class="close-modal" id="close-modal-month"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<div class="modal-body">
+<label>Identificador (Ex: 2026-01):</label>
+<input class="input-field" id="new-month-input" placeholder="AAAA-MM" type="text"/>
+</div>
+<div class="modal-footer"><button class="action-btn primary-btn" id="save-month-btn">Criar</button></div>
+</div>
+</div>
+<div class="modal-overlay hidden" id="modal-rendas">
+<div class="modal">
+<div class="modal-header">
+<h3>Rendimentos</h3><button class="close-modal" id="close-modal-rendas"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<div class="modal-body">
+<label>Salário / Renda 1 (R$):</label><input class="input-field" id="renda-meu" step="0.01" type="number"/>
+<label>Salário / Renda 2 (R$):</label><input class="input-field" id="renda-dela" step="0.01" type="number"/>
+<hr style="border:none; border-top: 1px solid var(--glass-border); margin: 15px 0;"/>
+<label style="color: var(--accent-cyan);">Poupança Guardada no Mês (R$):</label><input class="input-field" id="renda-poup" placeholder="Será abatido do saldo!" step="0.01" type="number"/>
+</div>
+<div class="modal-footer"><button class="action-btn primary-btn" id="save-rendas-btn">Salvar</button></div>
+</div>
+</div>
+<div class="modal-overlay hidden" id="modal-account">
+<div class="modal">
+<div class="modal-header">
+<h3 id="modal-acc-title">Conta</h3><button class="close-modal" id="close-modal-account"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<div class="modal-body">
+<div>
+<label>Nome / Descrição:</label><input class="input-field" id="acc-name" placeholder="Ex: IPVA, C6 Bank..." type="text"/>
+</div>
+<div id="acc-val-container" style="display:flex; gap:10px; margin-top:5px;">
+<div style="flex:1;">
+<label>Valor (R$):</label><input class="input-field" id="acc-val" placeholder="0.00" step="0.01" type="number"/>
+</div>
+</div>
+<div style="margin-top:5px;">
+<label>Dia Venc. (Opcional):</label><input class="input-field" id="acc-due-day" max="31" min="1" placeholder="Ex: 5" type="number"/>
+</div>
+<div id="acc-parcelas-container" style="margin-top:10px;">
+<label class="checkbox-container" style="user-select:none; margin-bottom:5px;">
+<input id="acc-is-boleto" type="checkbox"/> É Boleto?
+          </label>
+<label class="checkbox-container" style="user-select:none; margin-bottom:5px;">
+<input id="acc-is-parcelado" type="checkbox"/> É uma compra parcelada?
+          </label>
+<div id="parcelas-config" style="display:none; gap:10px; margin-top:10px;">
+<div style="flex:1;"><label>Qtd. de Parcelas:</label><input class="input-field" id="acc-parc-total" min="2" type="number" value="2"/></div>
+</div>
+</div>
+</div>
+<div class="modal-footer"><button class="action-btn primary-btn" id="save-account-btn">Confirmar</button></div>
+</div>
+</div>
+<!-- Modal Detalhes Categoria -->
+<div class="modal-overlay hidden" id="modal-category">
+<div class="modal">
+<div class="modal-header">
+<h3 id="modal-cat-title">Categoria</h3><button class="close-modal" id="close-modal-category"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<div class="modal-body" style="max-height: 400px; overflow-y: auto;">
+<div id="modal-cat-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+</div>
+</div>
+</div>
+<script>
+    window.onerror = function (msg, url, line, col, error) {
+      alert("JS Error: " + msg + " \nLine: " + line + "\nCol: " + col);
+      return false;
+    };
+
+    const DATA_KEY = "gestao_contas_data_v2";
+    const RENDAS_KEY = "gestao_rendas_v2";
+
+    if (localStorage.getItem("theme") === "light") {
+      document.body.classList.add("light-theme");
+    }
+
+    let appData = {
+      "2026-07": [
+        {
+          "id": 132026,
+          "name": "FINACIAMENTO",
+          "value": 976.0,
+          "ok": true
+        },
+        {
+          "id": 1132026,
+          "name": "NU 15",
+          "value": 1870.0,
+          "ok": true
+        },
+        {
+          "id": 2132026,
+          "name": "CONDOMINIO 10 B",
+          "value": 337.0,
+          "ok": true
+        },
+        {
+          "id": 3132026,
+          "name": "HAVAN 10",
+          "value": 137.0,
+          "ok": true
+        },
+        {
+          "id": 4132026,
+          "name": "ENTRADA  B",
+          "value": 220.0,
+          "ok": false
+        },
+        {
+          "id": 5132026,
+          "name": "FACUL 10",
+          "value": 321.0,
+          "ok": true
+        },
+        {
+          "id": 6132026,
+          "name": "TERAPIA",
+          "value": 140.0,
+          "ok": true
+        },
+        {
+          "id": 7132026,
+          "name": "NET",
+          "value": 110.0,
+          "ok": true
+        },
+        {
+          "id": 8132026,
+          "name": "LUZ",
+          "value": 132.0,
+          "ok": true
+        },
+        {
+          "id": 9132026,
+          "name": "VIVO MEU 10",
+          "value": 46.0,
+          "ok": true
+        },
+        {
+          "id": 10132026,
+          "name": "SHOPEE 10",
+          "value": 122.0,
+          "ok": true
+        },
+        {
+          "id": 11132026,
+          "name": "VIVO DELA 10",
+          "value": 46.0,
+          "ok": true
+        },
+        {
+          "id": 12132026,
+          "name": "GÁS B",
+          "value": 22.0,
+          "ok": true
+        },
+        {
+          "id": 13132026,
+          "name": "IPTU",
+          "value": 41.26,
+          "ok": true
+        },
+        {
+          "id": 14132026,
+          "name": "GASOLINA",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 16132026,
+          "name": "ACADEMIA",
+          "value": 200.0,
+          "ok": false
+        },
+        {
+          "id": 17132026,
+          "name": "CARTAO DE TODOS",
+          "value": 40.0,
+          "ok": false
+        },
+        {
+          "id": 18132026,
+          "name": "SPOTFY",
+          "value": 22.0,
+          "ok": false
+        },
+        {
+          "id": 19132026,
+          "name": "APPLE",
+          "value": 6.0,
+          "ok": false
+        },
+        {
+          "id": 20132026,
+          "name": "TENIS 1X",
+          "value": 359.5,
+          "ok": false
+        },
+        {
+          "id": 21132026,
+          "name": "AUTO ESCOLA",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 22132026,
+          "name": "ALURA 1 ANO",
+          "value": 87.2,
+          "ok": false
+        },
+        {
+          "id": 23132026,
+          "name": "MAQUINA DE LAVAR",
+          "value": 136.0,
+          "ok": false
+        },
+        {
+          "id": 24132026,
+          "name": "SAPATO",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 25132026,
+          "name": "OCULOS",
+          "value": 63.0,
+          "ok": false
+        },
+        {
+          "id": 26132026,
+          "name": "SHOPEE 10",
+          "value": 122.0,
+          "ok": false
+        }
+      ],
+      "2026-08": [
+        {
+          "id": 152026,
+          "name": "FINACIAMENTO",
+          "value": 960.0,
+          "ok": false
+        },
+        {
+          "id": 1152026,
+          "name": "NU 15",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 2152026,
+          "name": "CONDOMINIO 10 B",
+          "value": 340.0,
+          "ok": false
+        },
+        {
+          "id": 3152026,
+          "name": "HAVAN 10",
+          "value": 106.0,
+          "ok": false
+        },
+        {
+          "id": 4152026,
+          "name": "ENTRADA  B",
+          "value": 365.0,
+          "ok": false
+        },
+        {
+          "id": 5152026,
+          "name": "FACUL 10",
+          "value": 225.0,
+          "ok": false
+        },
+        {
+          "id": 6152026,
+          "name": "TERAPIA",
+          "value": 140.0,
+          "ok": false
+        },
+        {
+          "id": 7152026,
+          "name": "NET",
+          "value": 110.0,
+          "ok": false
+        },
+        {
+          "id": 8152026,
+          "name": "LUZ",
+          "value": 154.0,
+          "ok": false
+        },
+        {
+          "id": 9152026,
+          "name": "VIVO MEU 10",
+          "value": 77.0,
+          "ok": false
+        },
+        {
+          "id": 10152026,
+          "name": "SHOPEE 10",
+          "value": 122.0,
+          "ok": false
+        },
+        {
+          "id": 11152026,
+          "name": "VIVO DELA 10",
+          "value": 46.0,
+          "ok": false
+        },
+        {
+          "id": 12152026,
+          "name": "GÁS B",
+          "value": 36.37,
+          "ok": false
+        },
+        {
+          "id": 13152026,
+          "name": "IPTU",
+          "value": 41.26,
+          "ok": false
+        },
+        {
+          "id": 14152026,
+          "name": "GASOLINA",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 16152026,
+          "name": "ACADEMIA",
+          "value": 200.0,
+          "ok": false
+        },
+        {
+          "id": 17152026,
+          "name": "CARTAO DE TODOS",
+          "value": 40.0,
+          "ok": false
+        },
+        {
+          "id": 18152026,
+          "name": "SPOTFY",
+          "value": 22.0,
+          "ok": false
+        },
+        {
+          "id": 19152026,
+          "name": "APPLE",
+          "value": 6.0,
+          "ok": false
+        },
+        {
+          "id": 20152026,
+          "name": "TENIS 1X",
+          "value": 378.0,
+          "ok": false
+        },
+        {
+          "id": 21152026,
+          "name": "AUTO ESCOLA",
+          "value": 280.0,
+          "ok": false
+        },
+        {
+          "id": 22152026,
+          "name": "ALURA 1 ANO",
+          "value": 87.2,
+          "ok": false
+        },
+        {
+          "id": 23152026,
+          "name": "MAQUINA DE LAVAR",
+          "value": 136.0,
+          "ok": false
+        },
+        {
+          "id": 24152026,
+          "name": "SAPATO",
+          "value": 67.0,
+          "ok": false
+        },
+        {
+          "id": 25152026,
+          "name": "OCULOS",
+          "value": 63.0,
+          "ok": false
+        },
+        {
+          "id": 26152026,
+          "name": "SHOPEE 10",
+          "value": 122.0,
+          "ok": false
+        }
+      ],
+      "2026-09": [
+        {
+          "id": 172026,
+          "name": "FINACIAMENTO",
+          "value": 1016.0,
+          "ok": false
+        },
+        {
+          "id": 1172026,
+          "name": "NU 15",
+          "value": 1000.0,
+          "ok": false
+        },
+        {
+          "id": 2172026,
+          "name": "CONDOMINIO 10 B",
+          "value": 400.0,
+          "ok": false
+        },
+        {
+          "id": 3172026,
+          "name": "HAVAN 10",
+          "value": 106.0,
+          "ok": false
+        },
+        {
+          "id": 4172026,
+          "name": "ENTRADA  B",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 5172026,
+          "name": "FACUL 10",
+          "value": 214.0,
+          "ok": false
+        },
+        {
+          "id": 6172026,
+          "name": "TERAPIA",
+          "value": 140.0,
+          "ok": false
+        },
+        {
+          "id": 7172026,
+          "name": "NET",
+          "value": 110.0,
+          "ok": false
+        },
+        {
+          "id": 8172026,
+          "name": "LUZ",
+          "value": 194.0,
+          "ok": false
+        },
+        {
+          "id": 9172026,
+          "name": "VIVO MEU 10",
+          "value": 46.0,
+          "ok": false
+        },
+        {
+          "id": 10172026,
+          "name": "SHOPEE 10",
+          "value": 122.0,
+          "ok": false
+        },
+        {
+          "id": 11172026,
+          "name": "VIVO DELA 10",
+          "value": 46.0,
+          "ok": false
+        },
+        {
+          "id": 12172026,
+          "name": "GÁS B",
+          "value": 36.37,
+          "ok": false
+        },
+        {
+          "id": 13172026,
+          "name": "IPTU",
+          "value": 41.26,
+          "ok": false
+        },
+        {
+          "id": 14172026,
+          "name": "GASOLINA",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 16172026,
+          "name": "ACADEMIA",
+          "value": 200.0,
+          "ok": false
+        },
+        {
+          "id": 17172026,
+          "name": "CARTAO DE TODOS",
+          "value": 40.0,
+          "ok": false
+        },
+        {
+          "id": 18172026,
+          "name": "SPOTFY",
+          "value": 22.0,
+          "ok": false
+        },
+        {
+          "id": 19172026,
+          "name": "APPLE",
+          "value": 6.0,
+          "ok": false
+        },
+        {
+          "id": 20172026,
+          "name": "TENIS 1X",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 21172026,
+          "name": "AUTO ESCOLA",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 22172026,
+          "name": "ALURA 1 ANO",
+          "value": 87.2,
+          "ok": false
+        },
+        {
+          "id": 23172026,
+          "name": "MAQUINA DE LAVAR",
+          "value": 136.0,
+          "ok": false
+        },
+        {
+          "id": 24172026,
+          "name": "SAPATO",
+          "value": 67.0,
+          "ok": false
+        },
+        {
+          "id": 25172026,
+          "name": "OCULOS",
+          "value": 63.0,
+          "ok": false
+        },
+        {
+          "id": 26172026,
+          "name": "SHOPEE 10",
+          "value": 122.0,
+          "ok": false
+        }
+      ],
+      "2026-10": [
+        {
+          "id": 192026,
+          "name": "FINACIAMENTO",
+          "value": 1016.0,
+          "ok": false
+        },
+        {
+          "id": 1192026,
+          "name": "NU 15",
+          "value": 1000.0,
+          "ok": false
+        },
+        {
+          "id": 2192026,
+          "name": "CONDOMINIO 10 B",
+          "value": 400.0,
+          "ok": false
+        },
+        {
+          "id": 3192026,
+          "name": "HAVAN 10",
+          "value": 106.0,
+          "ok": false
+        },
+        {
+          "id": 4192026,
+          "name": "ENTRADA  B",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 5192026,
+          "name": "FACUL 10",
+          "value": 214.0,
+          "ok": false
+        },
+        {
+          "id": 6192026,
+          "name": "TERAPIA",
+          "value": 140.0,
+          "ok": false
+        },
+        {
+          "id": 7192026,
+          "name": "NET",
+          "value": 110.0,
+          "ok": false
+        },
+        {
+          "id": 8192026,
+          "name": "LUZ",
+          "value": 194.0,
+          "ok": false
+        },
+        {
+          "id": 9192026,
+          "name": "VIVO MEU 10",
+          "value": 46.0,
+          "ok": false
+        },
+        {
+          "id": 10192026,
+          "name": "SHOPEE 10",
+          "value": 122.0,
+          "ok": false
+        },
+        {
+          "id": 11192026,
+          "name": "VIVO DELA 10",
+          "value": 46.0,
+          "ok": false
+        },
+        {
+          "id": 12192026,
+          "name": "GÁS B",
+          "value": 36.37,
+          "ok": false
+        },
+        {
+          "id": 13192026,
+          "name": "IPTU",
+          "value": 41.26,
+          "ok": false
+        },
+        {
+          "id": 14192026,
+          "name": "GASOLINA",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 16192026,
+          "name": "ACADEMIA",
+          "value": 200.0,
+          "ok": false
+        },
+        {
+          "id": 17192026,
+          "name": "CARTAO DE TODOS",
+          "value": 40.0,
+          "ok": false
+        },
+        {
+          "id": 18192026,
+          "name": "SPOTFY",
+          "value": 22.0,
+          "ok": false
+        },
+        {
+          "id": 19192026,
+          "name": "APPLE",
+          "value": 6.0,
+          "ok": false
+        },
+        {
+          "id": 20192026,
+          "name": "TENIS 1X",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 21192026,
+          "name": "AUTO ESCOLA",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 22192026,
+          "name": "ALURA 1 ANO",
+          "value": 87.2,
+          "ok": false
+        },
+        {
+          "id": 23192026,
+          "name": "MAQUINA DE LAVAR",
+          "value": 136.0,
+          "ok": false
+        },
+        {
+          "id": 24192026,
+          "name": "SAPATO",
+          "value": 67.0,
+          "ok": false
+        },
+        {
+          "id": 25192026,
+          "name": "OCULOS",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 26192026,
+          "name": "SHOPEE 10",
+          "value": 122.0,
+          "ok": false
+        }
+      ],
+      "2026-11": [
+        {
+          "id": 212026,
+          "name": "FINACIAMENTO",
+          "value": 1016.0,
+          "ok": false
+        },
+        {
+          "id": 1212026,
+          "name": "NU 15",
+          "value": 1000.0,
+          "ok": false
+        },
+        {
+          "id": 2212026,
+          "name": "CONDOMINIO 10 B",
+          "value": 400.0,
+          "ok": false
+        },
+        {
+          "id": 3212026,
+          "name": "HAVAN 10",
+          "value": 43.0,
+          "ok": false
+        },
+        {
+          "id": 4212026,
+          "name": "ENTRADA  B",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 5212026,
+          "name": "FACUL 10",
+          "value": 214.0,
+          "ok": false
+        },
+        {
+          "id": 6212026,
+          "name": "TERAPIA",
+          "value": 140.0,
+          "ok": false
+        },
+        {
+          "id": 7212026,
+          "name": "NET",
+          "value": 110.0,
+          "ok": false
+        },
+        {
+          "id": 8212026,
+          "name": "LUZ",
+          "value": 194.0,
+          "ok": false
+        },
+        {
+          "id": 9212026,
+          "name": "VIVO MEU 10",
+          "value": 46.0,
+          "ok": false
+        },
+        {
+          "id": 10212026,
+          "name": "SHOPEE 10",
+          "value": 122.0,
+          "ok": false
+        },
+        {
+          "id": 11212026,
+          "name": "VIVO DELA 10",
+          "value": 46.0,
+          "ok": false
+        },
+        {
+          "id": 12212026,
+          "name": "GÁS B",
+          "value": 36.37,
+          "ok": false
+        },
+        {
+          "id": 13212026,
+          "name": "IPTU",
+          "value": 41.26,
+          "ok": false
+        },
+        {
+          "id": 14212026,
+          "name": "GASOLINA",
+          "value": 500.0,
+          "ok": false
+        },
+        {
+          "id": 16212026,
+          "name": "ACADEMIA",
+          "value": 200.0,
+          "ok": false
+        },
+        {
+          "id": 17212026,
+          "name": "CARTAO DE TODOS",
+          "value": 40.0,
+          "ok": false
+        },
+        {
+          "id": 18212026,
+          "name": "SPOTFY",
+          "value": 22.0,
+          "ok": false
+        },
+        {
+          "id": 19212026,
+          "name": "APPLE",
+          "value": 6.0,
+          "ok": false
+        },
+        {
+          "id": 20212026,
+          "name": "TENIS 1X",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 21212026,
+          "name": "AUTO ESCOLA",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 22212026,
+          "name": "ALURA 1 ANO",
+          "value": 87.2,
+          "ok": false
+        },
+        {
+          "id": 23212026,
+          "name": "MAQUINA DE LAVAR",
+          "value": 136.0,
+          "ok": false
+        },
+        {
+          "id": 24212026,
+          "name": "SAPATO",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 25212026,
+          "name": "OCULOS",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 26212026,
+          "name": "SHOPEE 10",
+          "value": 122.0,
+          "ok": false
+        }
+      ],
+      "2026-12": [
+        {
+          "id": 232026,
+          "name": "FINACIAMENTO",
+          "value": 1016.0,
+          "ok": false
+        },
+        {
+          "id": 1232026,
+          "name": "NU 15",
+          "value": 1000.0,
+          "ok": false
+        },
+        {
+          "id": 2232026,
+          "name": "CONDOMINIO 10 B",
+          "value": 400.0,
+          "ok": false
+        },
+        {
+          "id": 3232026,
+          "name": "HAVAN 10",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 4232026,
+          "name": "ENTRADA  B",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 5232026,
+          "name": "FACUL 10",
+          "value": 214.0,
+          "ok": false
+        },
+        {
+          "id": 6232026,
+          "name": "TERAPIA",
+          "value": 140.0,
+          "ok": false
+        },
+        {
+          "id": 7232026,
+          "name": "NET",
+          "value": 110.0,
+          "ok": false
+        },
+        {
+          "id": 8232026,
+          "name": "LUZ",
+          "value": 194.0,
+          "ok": false
+        },
+        {
+          "id": 9232026,
+          "name": "VIVO MEU 10",
+          "value": 46.0,
+          "ok": false
+        },
+        {
+          "id": 10232026,
+          "name": "SHOPEE 10",
+          "value": 122.0,
+          "ok": false
+        },
+        {
+          "id": 11232026,
+          "name": "VIVO DELA 10",
+          "value": 46.0,
+          "ok": false
+        },
+        {
+          "id": 12232026,
+          "name": "GÁS B",
+          "value": 36.37,
+          "ok": false
+        },
+        {
+          "id": 13232026,
+          "name": "IPTU",
+          "value": 41.26,
+          "ok": false
+        },
+        {
+          "id": 14232026,
+          "name": "GASOLINA",
+          "value": 500.0,
+          "ok": false
+        },
+        {
+          "id": 16232026,
+          "name": "ACADEMIA",
+          "value": 200.0,
+          "ok": false
+        },
+        {
+          "id": 17232026,
+          "name": "CARTAO DE TODOS",
+          "value": 40.0,
+          "ok": false
+        },
+        {
+          "id": 18232026,
+          "name": "SPOTFY",
+          "value": 22.0,
+          "ok": false
+        },
+        {
+          "id": 19232026,
+          "name": "APPLE",
+          "value": 6.0,
+          "ok": false
+        },
+        {
+          "id": 20232026,
+          "name": "TENIS 1X",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 21232026,
+          "name": "AUTO ESCOLA",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 22232026,
+          "name": "ALURA 1 ANO",
+          "value": 87.2,
+          "ok": false
+        },
+        {
+          "id": 23232026,
+          "name": "MAQUINA DE LAVAR",
+          "value": 136.0,
+          "ok": false
+        },
+        {
+          "id": 24232026,
+          "name": "SAPATO",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 25232026,
+          "name": "OCULOS",
+          "value": 0.0,
+          "ok": false
+        },
+        {
+          "id": 26232026,
+          "name": "SHOPEE 10",
+          "value": 122.0,
+          "ok": false
+        }
+      ]
+    };
+    let appRendas = {
+      "2026-07": {
+        "meu": 2500.0,
+        "dela": 2000.0
+      },
+      "2026-08": {
+        "meu": 2500.0,
+        "dela": 2000.0
+      },
+      "2026-09": {
+        "meu": 2500.0,
+        "dela": 2000.0
+      },
+      "2026-10": {
+        "meu": 2500.0,
+        "dela": 2000.0
+      },
+      "2026-11": {
+        "meu": 2500.0,
+        "dela": 2000.0
+      },
+      "2026-12": {
+        "meu": 2500.0,
+        "dela": 2000.0
+      }
+    };
+    let availableMonths = Object.keys(appData).sort().reverse();
+
+    function loadData() {
+      try {
+        const savedStr = localStorage.getItem(DATA_KEY);
+        if (savedStr) { const s = JSON.parse(savedStr); if (s && Object.keys(s).length) appData = s; }
+
+        const savedRnd = localStorage.getItem(RENDAS_KEY);
+        if (savedRnd) appRendas = JSON.parse(savedRnd);
+
+        // Wipe historical ghosts from previous localStorage sessions
+        let changed = false;
+        Object.keys(appData).forEach(month => {
+          if (month < "2026-07") {
+            delete appData[month];
+            changed = true;
+          }
+        });
+        Object.keys(appRendas).forEach(month => {
+          if (month < "2026-07") {
+            delete appRendas[month];
+            changed = true;
+          }
+        });
+
+        if (changed) {
+          localStorage.setItem(DATA_KEY, JSON.stringify(appData));
+          localStorage.setItem(RENDAS_KEY, JSON.stringify(appRendas));
+        }
+
+        availableMonths = Object.keys(appData).sort().reverse();
+      } catch (e) { console.warn("Erro ao ler localStorage."); }
+    }
+
+    let currentMonth = null;
+    let editingAccountId = null;
+
+    function showModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.remove('hidden');
+    }
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.add('hidden');
+    }
+
+    const formatCurrency = (val) => Number(val).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const formatMonthString = (yyyyMm) => {
+      const [y, m] = yyyyMm.split("-");
+      return new Date(y, parseInt(m) - 1, 1).toLocaleDateString("pt-BR", { month: 'long', year: 'numeric' }).toUpperCase();
+    };
+
+    // Categorization AI logic
+    function getCategory(acc) {
+      if (typeof acc === 'string') {
+        acc = { name: acc };
+      }
+      if (acc.cat && catColors[acc.cat]) return acc.cat;
+      const l = acc.name.toLowerCase();
+      if (l.includes("poupança") || l.includes("poupanca")) return "Poupança";
+      if (l.includes("luz") || l.includes("agua") || l.includes("água") || l.includes("condominio") || l.includes("condomínio") || l.includes("iptu") || l.includes("gás") || l.includes("net") || l.includes("aluguel") || l.includes("financiamento") || l.includes("finaciamento")) return "Moradia";
+      if (l.includes("vivo") || l.includes("claro") || l.includes("tim") || l.includes("celular")) return "Telecom";
+      if (l.includes("facul") || l.includes("curso") || l.includes("escola") || l.includes("alura") || l.includes("inglês")) return "Educação";
+      if (l.includes("terapia") || l.includes("saúde") || l.includes("saude") || l.includes("médico") || l.includes("unimed") || l.includes("farmacia") || l.includes("cartao de todos")) return "Saúde";
+      if (l.includes("gasolina") || l.includes("carro") || l.includes("auto") || l.includes("estacionamento") || l.includes("uber") || l.includes("seguro")) return "Transporte";
+      if (l.includes("spotify") || l.includes("apple") || l.includes("netflix") || l.includes("cinema") || l.includes("show") || l.includes("academia")) return "Lazer";
+      if (l.includes("ifood") || l.includes("restaurante") || l.includes("mc") || l.includes("lanche") || l.includes("mercado")) return "Alimentação";
+      if (l.includes("nu ") || l.includes("nubank") || l.includes("cartão") || l.includes("cartao") || l.includes("fatura")) return "Cartões";
+      if (l.includes("havan") || l.includes("shopee") || l.includes("roupa") || l.includes("tenis") || l.includes("sapato") || l.includes("oculos")) return "Compras";
+      return "Outros";
+    }
+
+    const catColors = {
+      "Moradia": "#F84525", "Casa": "#FC5E41", "Manutenção Casa": "#F99B20",
+      "Telecom": "#F3C033", "Assinaturas / Serv.": "#F6D268",
+      "Educação": "#FFE082", "Saúde": "#FFECB3", "Saúde & Bem-estar": "#FC5E41",
+      "Transporte": "#F99B20", "Combustível": "#F3C033", "Manutenção Carro": "#F6D268",
+      "Lazer": "#FFE082", "Alimentação": "#F84525", "Mercado": "#FC5E41",
+      "Cartões": "#F99B20", "Compras": "#F3C033", "Compras Online": "#F6D268",
+      "Vestuário": "#FFE082", "Pets": "#FFECB3", "Poupança": "#FC5E41",
+      "Outros": "#F99B20"
+    };
+
+    // Charts initialization
+    let apexCharts = {};
+    function initGlobalChart(id, options) {
+      try {
+        if (typeof ApexCharts === 'undefined') {
+          document.getElementById(id).innerHTML = "<p style='color:#f87171; font-size:0.8rem; text-align:center;'>Gráfico requer internet para ser desenhado.</p>";
+          return;
+        }
+        if (apexCharts[id]) apexCharts[id].destroy();
+        apexCharts[id] = new ApexCharts(document.querySelector(`#${id}`), options);
+        apexCharts[id].render();
+      } catch (e) {
+        console.error("Erro ao desenhar gráfico", e);
+      }
+    }
+
+
+    function renderDashboard(monthKey) {
+      if (!monthKey) return;
+
+      const commonOptions = {
+        chart: { background: 'transparent', toolbar: { show: false }, fontFamily: "'JetBrains Mono', Consolas, monospace" },
+        theme: { mode: document.body.classList.contains('light-theme') ? 'light' : 'dark' },
+        dataLabels: { enabled: false },
+        stroke: { curve: 'smooth' },
+        tooltip: {
+          theme: document.body.classList.contains('light-theme') ? 'light' : 'dark',
+          fillSeriesColor: false,
+          style: { fontFamily: "'JetBrains Mono', Consolas, monospace" },
+          y: { formatter: (val) => formatCurrency(val) }
+        },
+        yaxis: { labels: { formatter: (val) => formatCurrency(val) } }
+      };
+
+      const yearStr = monthKey.split("-")[0];
+      document.getElementById("dash-subtitle").textContent = "Visão estratégica de " + formatMonthString(monthKey);
+
+      // Current Month Maths
+      const accs = appData[monthKey] || [];
+      const r = appRendas[monthKey] || { meu: 0, dela: 0, cartao: 0, poup: 0 };
+
+      let fixedExpense = 0;
+      let curFaturaFromTable = 0;
+
+      accs.forEach(a => {
+        if (a.name === "FATURA NUBANK" || a.name.includes("FATURA NUBANK") || a.name === "NU") {
+          curFaturaFromTable += a.value;
+        } else {
+          fixedExpense += a.value;
+        }
+      });
+
+      let curFatura = curFaturaFromTable;
+      if (curFatura === 0 && window.faturaData && window.faturaData.totalCurrent > 0) {
+        curFatura = window.faturaData.totalCurrent;
+      }
+
+      let curDespesa = fixedExpense + curFatura; // Unifica fixa + cartão real
+      let curRenda = (Number(r.meu) || 0) + (Number(r.dela) || 0);
+      let curSaldo = curRenda - curDespesa - (Number(r.poup) || 0); // Desconta TUDO para o Saldo Livre
+
+      document.getElementById("dash-saldo").textContent = formatCurrency(curSaldo);
+      document.getElementById("dash-despesa").textContent = formatCurrency(curDespesa);
+      const elRenda = document.getElementById("dash-renda-final");
+      if (elRenda) elRenda.textContent = formatCurrency(curRenda);
+
+      // Sum Poupança from modal AND table (if any)
+      let valPoupanca = (Number(r.poup) || 0);
+      accs.forEach(a => {
+        if (getCategory(a) === "Poupança") valPoupanca += a.value;
+      });
+      const elPoupanca = document.getElementById("dash-poupanca");
+      if (elPoupanca) elPoupanca.textContent = formatCurrency(valPoupanca);
+
+      let futureDebtDash = 0;
+      if (window.faturaData && window.faturaData.futureDebt > 0) {
+        futureDebtDash = window.faturaData.futureDebt;
+      } else {
+        Object.keys(appData).forEach(k => {
+          if (k > monthKey) {
+            appData[k].forEach(a => {
+              if (a.name.includes("FATURA NUBANK") && !a.name.includes("(TOTAL)")) {
+                futureDebtDash += a.value;
+              }
+            });
+          }
+        });
+      }
+
+      let totalComprometido = curFatura + futureDebtDash;
+      let limitRaw = parseFloat(localStorage.getItem('FinDash_CardLimit')) || 0;
+      let displonivel = limitRaw - totalComprometido;
+
+      const elFaturaTotal = document.getElementById("dash-fatura-total");
+      const elFaturaLimit = document.getElementById("dash-fatura-limit");
+      const elFaturaTeto = document.getElementById("dash-fatura-total-limit");
+      const elFaturaProg = document.getElementById("dash-fatura-progress");
+
+      if (elFaturaTotal && elFaturaLimit && elFaturaProg) {
+        elFaturaTotal.textContent = formatCurrency(curFatura);
+
+        // Atualiza disponivel real
+        let realComprometido = curFatura + futureDebtDash;
+        let displonivel = limitRaw - realComprometido;
+
+        elFaturaLimit.textContent = formatCurrency(displonivel);
+
+        if (displonivel < 0) elFaturaLimit.style.color = "var(--danger)";
+        else elFaturaLimit.style.color = "var(--success)";
+
+        if (elFaturaTeto) elFaturaTeto.textContent = "Teto: " + formatCurrency(limitRaw);
+
+        let perc = limitRaw > 0 ? (totalComprometido / limitRaw) * 100 : 0;
+        if (perc > 100) perc = 100;
+        elFaturaProg.style.width = perc + "%";
+
+        if (perc > 85) elFaturaProg.style.background = "var(--danger)";
+        else if (perc > 40) elFaturaProg.style.background = "var(--warning)";
+        else elFaturaProg.style.background = "var(--success)";
+      }
+
+      // Month Categorization (Donut)
+      let catMonthSum = {};
+      accs.forEach(a => { const c = getCategory(a); catMonthSum[c] = (catMonthSum[c] || 0) + a.value; });
+      const mCats = Object.keys(catMonthSum).sort((a, b) => catMonthSum[b] - catMonthSum[a]);
+      const mData = mCats.map(c => catMonthSum[c]);
+      const mColors = mCats.map(c => catColors[c] || catColors["Outros"]);
+
+      initGlobalChart("chart-donut-mes", {
+        ...commonOptions,
+        series: mData,
+        labels: mCats,
+        colors: mColors,
+        chart: {
+          ...commonOptions.chart,
+          type: 'donut',
+          height: '100%',
+          events: {
+            dataPointSelection: function (event, chartContext, config) {
+              const catIndex = config.dataPointIndex;
+              if (catIndex < 0) return;
+              const catName = mCats[catIndex];
+              if (typeof showCategoryDetails === 'function') {
+                showCategoryDetails(catName, accs, monthKey);
+              }
+            }
+          }
+        },
+        stroke: { width: 0 },
+        plotOptions: { pie: { donut: { size: '75%', labels: { show: true, name: { show: true }, value: { show: true, formatter: (val) => formatCurrency(val) } } } } }
+      });
+
+      // Year Aggregation
+      let curYearObj = {};
+      Object.keys(appData).forEach(k => {
+        if (k.startsWith(yearStr)) curYearObj[k] = appData[k];
+      });
+      const allYearMonths = Object.keys(curYearObj).sort(); // chronological
+
+      let catYearSum = {};
+      let histRendas = []; let histDespesas = []; let monthLabels = [];
+
+      allYearMonths.forEach(m => {
+        monthLabels.push(m.split("-")[1] + "/" + yearStr);
+        let desp = 0;
+        curYearObj[m].forEach(a => {
+          desp += a.value;
+          const c = getCategory(a);
+          catYearSum[c] = (catYearSum[c] || 0) + a.value;
+        });
+        let rData = appRendas[m] || {};
+        let rend = (Number(rData.meu) || 0) + (Number(rData.dela) || 0);
+        let crt = (Number(rData.cartao) || 0);
+        let pou = (Number(rData.poup) || 0);
+        histDespesas.push(desp + crt + pou);
+        histRendas.push(rend);
+      });
+
+      // Year Categorization (Donut)
+      const yCats = Object.keys(catYearSum).sort((a, b) => catYearSum[b] - catYearSum[a]);
+      const yData = yCats.map(c => catYearSum[c]);
+      const yColors = yCats.map(c => catColors[c] || catColors["Outros"]);
+      initGlobalChart("chart-donut-ano", { ...commonOptions, series: yData, labels: yCats, colors: yColors, chart: { ...commonOptions.chart, type: 'donut', height: '100%' }, stroke: { width: 0 }, plotOptions: { pie: { donut: { size: '75%', labels: { show: true, name: { show: true }, value: { show: true, formatter: (val) => formatCurrency(val) } } } } } });
+
+      // Year Bar Chart (Analise)
+      initGlobalChart("chart-analise", { ...commonOptions, series: [{ name: 'Receita', data: histRendas }, { name: 'Despesa', data: histDespesas }], chart: { ...commonOptions.chart, type: 'bar', height: '100%', toolbar: { show: false } }, xaxis: { categories: monthLabels }, colors: ['#F3C033', '#F84525'], fill: { type: 'gradient', gradient: { shade: 'dark', type: 'vertical', shadeIntensity: 0.5, gradientToColors: ['#F6D268', '#FC5E41'], inverseColors: true, opacityFrom: 1, opacityTo: 1, stops: [0, 100] } }, plotOptions: { bar: { borderRadius: 4, columnWidth: '50%' } } });
+
+      // Year Line Chart
+      initGlobalChart("chart-linha-ano", { ...commonOptions, series: [{ name: 'Receitas', data: histRendas }, { name: 'Despesas', data: histDespesas }], chart: { ...commonOptions.chart, type: 'area', height: '100%', toolbar: { show: false } }, xaxis: { categories: monthLabels }, colors: ['#F3C033', '#F84525'], fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.5, opacityTo: 0.05, stops: [0, 100] } }, stroke: { width: 3, curve: 'smooth' } });
+
+      // Top Expenses Horizontal Bar (Current Month)
+      const topExp = [...accs].sort((a, b) => b.value - a.value).slice(0, 5);
+      initGlobalChart("chart-top-despesas", {
+        ...commonOptions,
+        dataLabels: {
+          enabled: true,
+          textAnchor: 'start',
+          style: { colors: ['var(--text-main)'], fontSize: '13px', fontFamily: 'JetBrains Mono', fontWeight: 600 },
+          formatter: function (val, opt) { return opt.w.globals.labels[opt.dataPointIndex] + ": R$ " + parseFloat(val).toFixed(2).replace('.', ','); },
+          offsetX: 6,
+          dropShadow: { enabled: false }
+        },
+        yaxis: { labels: { show: false } },
+        series: [{ name: 'Valor', data: topExp.map(a => a.value) }],
+        chart: { ...commonOptions.chart, type: 'bar', height: '100%', toolbar: { show: false } },
+        plotOptions: { bar: { horizontal: true, borderRadius: 2, dataLabels: { position: 'bottom' } } },
+        xaxis: {
+          categories: topExp.map(a => {
+            const cleanName = a.name.replace(/<\/?[^>]+(>|$)/g, "").trim();
+            return cleanName;
+          })
+        },
+        colors: ['#F84525'],
+        fill: { type: 'gradient', gradient: { shade: 'dark', type: 'horizontal', shadeIntensity: 0.5, gradientToColors: ['#FC5E41'], inverseColors: true, opacityFrom: 1, opacityTo: 1, stops: [0, 100] } }
+      });
+
+      // Populate Parcelas do Mês
+      const parcelasList = document.getElementById("dash-parcelas-list");
+      const parcelasCount = document.getElementById("dash-parcelas-count");
+      if (parcelasList && parcelasCount) {
+        let parcelasHtml = "";
+        let count = 0;
+
+        // 1. NuBank Parceladas
+        if (window.faturaData && window.faturaData.savedNubankParcels) {
+          window.faturaData.savedNubankParcels.forEach(t => {
+            if (t.crP <= t.parcels) {
+              parcelasHtml += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: var(--glass-border); border-radius: 8px; border: 1px solid var(--glass-border); font-size: 12px; margin-bottom: 6px;">
+                        <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 65%;">
+                            <span style="font-weight: 500; color: var(--text-main); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${t.desc}">${t.desc.replace(/ - Parcela.*/i, '')}</span>
+                            <span style="color: var(--primary); font-size: 10px; font-weight: 600;">NuBank</span>
+                        </div>
+                        <div style="text-align: right; flex-shrink: 0;">
+                            <span style="background: rgba(142, 152, 168, 0.15); padding: 2px 6px; border-radius: 4px; font-size: 10px; margin-right: 6px;">${t.crP}/${t.parcels}</span>
+                            <span style="color: var(--warning); font-weight: 600;">${formatCurrency(t.val)}</span>
+                        </div>
+                     </div>`;
+              count++;
+            }
+          });
+        }
+
+        // 2. SMPLS Manuais Parceladas
+        accs.forEach(a => {
+          let match = a.name.match(/(.+) (\d+)\/(\d+)$/);
+          if (match && !a.name.includes("FATURA NUBANK")) {
+            parcelasHtml += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: var(--glass-border); border-radius: 8px; border: 1px solid var(--glass-border); font-size: 12px;">
+                    <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 65%;">
+                        <span style="font-weight: 500; color: var(--text-main); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${match[1]}">${match[1]}</span>
+                        <span style="color: var(--text-muted); font-size: 10px; font-weight: 600;">Manual / Avulso</span>
+                    </div>
+                    <div style="text-align: right; flex-shrink: 0;">
+                        <span style="background: rgba(142, 152, 168, 0.15); padding: 2px 6px; border-radius: 4px; font-size: 10px; margin-right: 6px;">${match[2]}/${match[3]}</span>
+                        <span style="color: var(--warning); font-weight: 600;">${formatCurrency(a.value)}</span>
+                    </div>
+                 </div>`;
+            count++;
+          }
+        });
+
+        if (count === 0) {
+          parcelasHtml = `<div style="text-align: center; color: var(--text-muted); font-size: 12px; margin-top: 15px;">Nenhuma parcela ativa encontrada.</div>`;
+        }
+
+        parcelasList.innerHTML = parcelasHtml;
+        parcelasCount.textContent = count + " item" + (count !== 1 ? "s" : "");
+
+        const retElement = document.getElementById('dash-limite-retornar');
+        if (retElement && window.faturaData && window.faturaData.savedNubankParcels) {
+          let somaNextMonth = window.faturaData.savedNubankParcels.reduce((acc, p) => acc + ((p.crP < p.parcels) ? p.val : 0), 0);
+          retElement.innerText = formatCurrency(somaNextMonth);
+        }
+      }
+      
+      // Ensure Dashboard draws the intelligent Fatura cards loaded from Firebase or Memory
+      if (typeof window.renderDynamicCards === 'function') {
+        window.renderDynamicCards();
+      }
+    }
+
+    function updateTotalsUI(monthKey) {
+      const accounts = appData[monthKey] || [];
+      let totalGasto = 0; let pagas = 0;
+      let curFaturaFromTable = 0;
+
+      accounts.forEach(acc => {
+        if (acc.name === "FATURA NUBANK" || acc.name.includes("FATURA NUBANK") || acc.name === "NU") {
+          curFaturaFromTable += acc.value;
+        } else {
+          totalGasto += acc.value;
+        }
+        if (acc.ok) pagas++;
+      });
+
+      document.getElementById("total-gasto").textContent = formatCurrency(totalGasto);
+      document.getElementById("total-table-value").innerHTML = `<strong>${formatCurrency(totalGasto)}</strong>`;
+      document.getElementById("contas-pagas").textContent = `${pagas}/${accounts.length}`;
+
+      const r = appRendas[monthKey] || { meu: 0, dela: 0, cartao: 0, poup: 0 };
+      const rt = (Number(r.meu) || 0) + (Number(r.dela) || 0);
+      const pp = (Number(r.poup) || 0);
+
+      let curFatura = curFaturaFromTable;
+      if (curFatura === 0 && window.faturaData && window.faturaData.totalCurrent > 0) {
+        curFatura = window.faturaData.totalCurrent;
+      }
+
+      document.getElementById("renda-total").textContent = formatCurrency(rt);
+
+      // Gasto Total visibly shows standard accounts + cartao
+      document.getElementById("total-gasto").textContent = formatCurrency(totalGasto + curFatura);
+
+      const s = rt - totalGasto - curFatura - pp;
+      document.getElementById("sobra-mes").textContent = formatCurrency(s);
+    }
+
+    function renderLancamentos(monthKey) {
+      if (!monthKey) return;
+      document.getElementById("current-month-display").textContent = formatMonthString(monthKey);
+      const accounts = appData[monthKey] || [];
+      updateTotalsUI(monthKey);
+
+      const tbody = document.getElementById("accounts-tbody");
+      tbody.innerHTML = "";
+      if (accounts.length === 0) tbody.innerHTML = "<tr><td colspan='5' style='text-align:center;'>Nenhum lançamento</td></tr>";
+      accounts.forEach(acc => {
+        const cat = getCategory(acc);
+        const color = catColors[cat] || catColors["Outros"];
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+                    <td>
+                        <strong>${acc.name}</strong>
+                        <div style="display:flex; gap:6px; margin-top:4px;">
+                            ${acc.isBoleto ? '<span style="font-size:0.7rem; background:var(--glass-border); padding:2px 6px; border-radius:4px;"><i class="fa-solid fa-barcode"></i> Boleto</span>' : ''}
+                            ${acc.dueDay ? `<span style="font-size:0.7rem; background:var(--glass-border); padding:2px 6px; border-radius:4px;"><i class="fa-solid fa-calendar-day"></i> Dia ${acc.dueDay}</span>` : ''}
+                        </div>
+                    </td>
+                    <td>
+                        <select class="table-cat-select" data-id="${acc.id}" style="padding:4px 8px; border-radius:6px; font-size:0.75rem; background:${color}20; color:${color}; font-weight:600; border: none; outline: none; cursor: pointer; appearance: none; -webkit-appearance: none; text-align: center;">
+                            ${Object.keys(catColors).map(c => `<option value="${c}" style="background: var(--card-bg); color: var(--text-main);" ${c === cat ? 'selected' : ''}>${c}</option>`).join('')}
+                        </select>
+                    </td>
+                    <td>
+                        <div class="inline-val-container">
+                            <span style="color:var(--text-muted); font-size:0.85rem;">R$</span>
+                            <input type="text" class="inline-val-input" data-id="${acc.id}" value="${acc.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}">
+                        </div>
+                    </td>
+                    <td><span class="status-badge ${acc.ok ? 'status-ok' : 'status-pendente'}"><i class="fa-solid ${acc.ok ? 'fa-check' : 'fa-clock'}"></i> ${acc.ok ? 'OK' : 'Pendente'}</span></td>
+                    <td style="text-align:right;">
+                        <button class="icon-btn" onclick="toggleStatus(${acc.id})"><i class="fa-solid fa-check"></i></button>
+                        <button class="icon-btn" onclick="editAccount(${acc.id})"><i class="fa-solid fa-pen"></i></button>
+                        <button class="icon-btn delete" onclick="deleteAccount(${acc.id})"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                `;
+        tbody.appendChild(tr);
+      });
+
+      const inputs = document.querySelectorAll(".inline-val-input");
+      inputs.forEach((inp, i) => {
+        inp.addEventListener("blur", (e) => {
+          let str = e.target.value;
+          let numStr = str.replace(/\./g, "").replace(",", ".");
+          const val = parseFloat(numStr) || 0;
+          e.target.value = val.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+          const id = parseInt(e.target.dataset.id);
+          const acc = appData[currentMonth].find(x => x.id === id);
+          if (acc && acc.value !== val) {
+            acc.value = val;
+            try { localStorage.setItem(DATA_KEY, JSON.stringify(appData)); } catch (e) { }
+            updateTotalsUI(currentMonth);
+            if (document.getElementById("view-dashboard").classList.contains("active-view")) renderDashboard(currentMonth);
+          }
+        });
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === "ArrowDown") {
+            e.preventDefault();
+            if (i + 1 < inputs.length) inputs[i + 1].focus();
+            else e.target.blur();
+          }
+          if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (i - 1 >= 0) inputs[i - 1].focus();
+          }
+        });
+      });
+
+      const catSelects = document.querySelectorAll(".table-cat-select");
+      catSelects.forEach(sel => {
+        sel.addEventListener("change", (e) => {
+          const id = parseInt(e.target.dataset.id);
+          const acc = appData[currentMonth].find(x => x.id === id);
+          if (acc) {
+            acc.cat = e.target.value;
+            try { localStorage.setItem(DATA_KEY, JSON.stringify(appData)); } catch (err) { }
+            if (document.getElementById("view-dashboard").classList.contains("active-view")) renderDashboard(currentMonth);
+            renderLancamentos(currentMonth);
+          }
+        });
+      });
+    }
+
+    function renderMonthList() {
+      const sel = document.getElementById("month-select");
+      sel.innerHTML = "";
+      availableMonths.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = formatMonthString(m);
+        if (m === currentMonth) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function switchMonth(m) {
+      if (m === currentMonth) return;
+      currentMonth = m;
+      renderMonthList();
+      if (document.getElementById("view-dashboard").classList.contains("active-view")) renderDashboard(m);
+      if (document.getElementById("view-lancamentos").classList.contains("active-view")) renderLancamentos(m);
+    }
+
+    function renderAll() {
+      renderLancamentos(currentMonth);
+      if (document.getElementById("view-dashboard").classList.contains("active-view")) {
+        renderDashboard(currentMonth);
+      }
+    }
+
+    function migrateV3() {
+      let migrated = localStorage.getItem("migrated_v3_icons_havan");
+      if (!migrated) {
+        Object.keys(appData).forEach(mStr => {
+          appData[mStr] = appData[mStr].filter(a => {
+            let ln = a.name.toLowerCase();
+            if (ln.includes("poupança") || ln.includes("poupanca") || ln.includes("havan") && ln.includes("fa-store")) return true; // keep existings
+
+            if (ln.includes("fa-house") || ln.includes("fa-building") || ln.includes("fa-lightbulb") || ln.includes("fa-wifi") || ln.includes("vivo (meu)") || ln.includes("vivo (dela)") || ln.includes("fa-fire-flame-simple") || ln.includes("fa-file-invoice") || ln.includes("fa-graduation-cap") || ln.includes("fa-brain") || ln.includes("fa-piggy-bank")) {
+              return true;
+            }
+
+            if (ln.includes("finaciamento") || ln.includes("financiamento") || ln.includes("condominio") || ln.includes("luz") || ln.includes("net") || ln.includes("vivo meu") || ln.includes("vivo dela") || ln.includes("gás") || ln.includes("gas") || ln.includes("iptu") || ln.includes("facul") || (ln.includes("terapia") && !ln.includes("fatura")) || ln.includes("havan")) {
+
+              if (ln.includes("financiamento") || ln.includes("finaciamento")) a.name = '<i class="fa-solid fa-house"></i> Financiamento';
+              else if (ln.includes("condominio")) a.name = '<i class="fa-solid fa-building"></i> Condomínio';
+              else if (ln.includes("luz")) a.name = '<i class="fa-solid fa-lightbulb"></i> Luz';
+              else if (ln.includes("net")) a.name = '<i class="fa-solid fa-wifi"></i> Net';
+              else if (ln.includes("vivo meu")) a.name = '<i class="fa-solid fa-mobile-screen"></i> Vivo (Meu)';
+              else if (ln.includes("vivo dela")) a.name = '<i class="fa-solid fa-mobile-screen-button"></i> Vivo (Dela)';
+              else if (ln.includes("gas") || ln.includes("gás")) a.name = '<i class="fa-solid fa-fire-flame-simple"></i> Gás';
+              else if (ln.includes("iptu")) a.name = '<i class="fa-solid fa-file-invoice"></i> IPTU';
+              else if (ln.includes("facul")) a.name = '<i class="fa-solid fa-graduation-cap"></i> Faculdade';
+              else if (ln.includes("terapia")) a.name = '<i class="fa-solid fa-brain"></i> Terapia';
+              else if (ln.includes("havan")) a.name = '<i class="fa-solid fa-store"></i> Havan';
+              return true;
+            }
+            return false;
+          });
+
+          // Add missing poupança if doesn't exist
+          if (!appData[mStr].find(a => a.name.toLowerCase().includes("poupança"))) {
+            appData[mStr].push({
+              id: Date.now() + Math.random(),
+              name: '<i class="fa-solid fa-piggy-bank"></i> Poupança',
+              value: 0,
+              ok: false,
+              cat: "Poupança"
+            });
+          }
+
+          // Add missing Havan if deleted by previous run
+          if (!appData[mStr].find(a => a.name.toLowerCase().includes("havan"))) {
+            appData[mStr].push({
+              id: Date.now() + Math.random(),
+              name: '<i class="fa-solid fa-store"></i> Havan',
+              value: 0,
+              ok: false,
+              cat: "Compras"
+            });
+          }
+        });
+        localStorage.setItem("migrated_v3_icons_havan", "true");
+        try { localStorage.setItem(DATA_KEY, JSON.stringify(appData)); } catch (e) { }
+      }
+    }
+
+    function init() {
+      loadData();
+      migrateV3();
+      if (availableMonths.length === 0) {
+        const ts = new Date();
+        const m = ts.getFullYear().toString() + "-" + String(ts.getMonth() + 1).padStart(2, '0');
+        appData[m] = [];
+        availableMonths.push(m);
+      }
+
+      const ts = new Date();
+      const todayM = ts.getFullYear().toString() + "-" + String(ts.getMonth() + 1).padStart(2, '0');
+      if (availableMonths.includes(todayM)) {
+        currentMonth = todayM;
+      } else if (!currentMonth) {
+        currentMonth = availableMonths[0];
+      }
+
+      setupEventListeners();
+      renderMonthList();
+      renderDashboard(currentMonth);
+      renderLancamentos(currentMonth);
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(DATA_KEY, JSON.stringify(appData));
+        localStorage.setItem(RENDAS_KEY, JSON.stringify(appRendas));
+      } catch (e) { }
+      renderAll();
+    }
+
+    function setupEventListeners() {
+      const themeToggle = document.getElementById("theme-toggle");
+      const icon = themeToggle.querySelector("i");
+      if (localStorage.getItem("theme") === "light") {
+        icon.className = "fa-solid fa-moon";
+      }
+      themeToggle.onclick = () => {
+        document.body.classList.toggle("light-theme");
+        const isLight = document.body.classList.contains("light-theme");
+        localStorage.setItem("theme", isLight ? "light" : "dark");
+        icon.className = isLight ? "fa-solid fa-moon" : "fa-solid fa-sun";
+        renderAll();
+      };
+
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+
+          document.querySelectorAll(".view").forEach(v => v.classList.remove("active-view"));
+          const target = document.getElementById(btn.dataset.target);
+          target.classList.add("active-view");
+
+          renderAll();
+        };
+      });
+
+      document.getElementById("add-month-btn").onclick = () => showModal("modal-month");
+      document.getElementById("close-modal-month").onclick = () => closeModal("modal-month");
+      document.getElementById("save-month-btn").onclick = () => {
+        const v = document.getElementById("new-month-input").value.trim();
+        if (appData[v]) return alert("Já existe!");
+        appData[v] = [];
+        const p = Object.keys(appData).sort().reverse();
+        if (p.length > 1 && confirm("Importar do último mês?")) {
+          appData[v] = appData[p[1]].map(a => ({ id: Date.now() + Math.random(), name: a.name, value: a.value, ok: false }));
+        }
+        currentMonth = v; saveData(); closeModal("modal-month");
+        availableMonths = Object.keys(appData).sort().reverse();
+        renderMonthList();
+        renderAll();
+      };
+
+      document.getElementById("month-select").addEventListener("change", (e) => {
+        switchMonth(e.target.value);
+      });
+
+      document.getElementById("acc-is-parcelado").onchange = (e) => {
+        document.getElementById("parcelas-config").style.display = e.target.checked ? "flex" : "none";
+      };
+
+      document.getElementById("new-account-btn").onclick = () => {
+        editingAccountId = null;
+        document.getElementById("modal-acc-title").textContent = "Lançar Conta";
+        document.getElementById("acc-name").value = "";
+        document.getElementById("acc-val").value = "";
+        document.getElementById("acc-due-day").value = "";
+        document.getElementById("acc-is-boleto").checked = false;
+        document.getElementById("acc-val-container").style.display = "flex";
+        document.getElementById("acc-parcelas-container").style.display = "block";
+        document.getElementById("acc-is-parcelado").parentElement.style.display = "block";
+        document.getElementById("acc-is-parcelado").checked = false;
+        document.getElementById("parcelas-config").style.display = "none";
+        document.getElementById("acc-parc-total").value = "2";
+        showModal("modal-account");
+      };
+
+      document.getElementById("close-modal-account").onclick = () => closeModal("modal-account");
+
+      document.getElementById("save-account-btn").onclick = () => {
+        const n = document.getElementById("acc-name").value.trim();
+        let vStr = document.getElementById("acc-val").value;
+        const v = parseFloat(vStr.replace(',', '.')) || 0;
+        let ddStr = document.getElementById("acc-due-day").value;
+        let dd = ddStr ? parseInt(ddStr) : null;
+        const isB = document.getElementById("acc-is-boleto").checked;
+        if (!n) return;
+
+        if (editingAccountId) {
+          const a = appData[currentMonth].find(x => x.id === editingAccountId);
+          if (a) {
+            a.name = n;
+            a.dueDay = dd;
+            a.isBoleto = isB;
+          }
+        } else {
+          const isParc = document.getElementById("acc-is-parcelado").checked;
+          if (isParc) {
+            let i = 1;
+            let total = parseInt(document.getElementById("acc-parc-total").value) || 2;
+            if (total >= 2) {
+              let parts = currentMonth.split("-");
+              let year = parseInt(parts[0]);
+              let month = parseInt(parts[1]);
+
+              let parcValue = Math.round((v / total) * 100) / 100;
+              let remaining = v;
+              const groupId = Date.now();
+
+              for (let parc = i; parc <= total; parc++) {
+                let currVal = (parc === total) ? Math.round(remaining * 100) / 100 : parcValue;
+                remaining -= currVal;
+
+                const mStr = year.toString() + "-" + month.toString().padStart(2, '0');
+                if (!appData[mStr]) appData[mStr] = [];
+                appData[mStr].push({
+                  id: Date.now() + parc,
+                  groupId: groupId,
+                  name: n + " " + parc + "/" + total,
+                  value: currVal,
+                  ok: false,
+                  isBoleto: isB,
+                  dueDay: dd
+                });
+                month++;
+                if (month > 12) { month = 1; year++; }
+              }
+              availableMonths = Object.keys(appData).sort().reverse();
+              renderMonthList();
+            }
+          } else {
+            appData[currentMonth].push({ id: Date.now(), name: n, value: v, ok: false, isBoleto: isB, dueDay: dd });
+          }
+        }
+        saveData(); closeModal("modal-account");
+      };
+
+      window.editAccount = (id) => {
+        const a = appData[currentMonth].find(x => x.id === id);
+        if (!a) return;
+        editingAccountId = id;
+        document.getElementById("modal-acc-title").textContent = "Editar Conta";
+        document.getElementById("acc-name").value = a.name;
+        document.getElementById("acc-due-day").value = a.dueDay || "";
+        document.getElementById("acc-is-boleto").checked = !!a.isBoleto;
+        document.getElementById("acc-val-container").style.display = "none";
+        document.getElementById("acc-parcelas-container").style.display = "block";
+        document.getElementById("acc-is-parcelado").parentElement.style.display = "none";
+        document.getElementById("parcelas-config").style.display = "none";
+        showModal("modal-account");
+      };
+
+      window.deleteAccount = (id) => {
+        const accToDelete = appData[currentMonth].find(x => x.id === id);
+        if (!accToDelete) return;
+
+        const isInstallment = accToDelete.groupId || / \d+\/\d+$/.test(accToDelete.name);
+
+        if (isInstallment) {
+          if (confirm("Esta é uma compra parcelada.\n\nDeseja excluir a partir deste mês (apagando esta e as parcelas futuras)?")) {
+            const baseName = accToDelete.name.replace(/ \d+\/\d+$/, '');
+
+            Object.keys(appData).forEach(mStr => {
+              if (mStr >= currentMonth) {
+                appData[mStr] = appData[mStr].filter(x => {
+                  if (accToDelete.groupId && x.groupId === accToDelete.groupId) return false;
+                  if (!accToDelete.groupId && x.name.startsWith(baseName) && / \d+\/\d+$/.test(x.name)) return false;
+                  return x.id !== id;
+                });
+              }
+            });
+            saveData();
+          } else if (confirm("Neste caso, deseja excluir APENAS esta parcela do mês atual?")) {
+            appData[currentMonth] = appData[currentMonth].filter(x => x.id !== id);
+            saveData();
+          }
+        } else {
+          if (confirm("Excluir?")) {
+            appData[currentMonth] = appData[currentMonth].filter(x => x.id !== id);
+            saveData();
+          }
+        }
+      };
+
+      window.showCategoryDetails = (catName, accs, monthKey) => {
+        document.getElementById("modal-cat-title").textContent = catName + " (" + formatMonthString(monthKey) + ")";
+        const listEl = document.getElementById("modal-cat-list");
+        listEl.innerHTML = "";
+
+        let catAccs = accs.filter(a => getCategory(a) === catName);
+        let html = "";
+
+        // Se for categoria de cartão, dar o detalhamento top down da fatura do Nubank se houver leitura ativa no sistema
+        if (catName === "Cartões" && window.faturaData && window.faturaData.currentInvoice && window.faturaData.currentInvoice.length > 0) {
+          html += `<div style="font-size: 11px; color: var(--text-muted); margin-bottom: 5px;">Detalhamento extraído do Cartão de Crédito NuBank:</div>`;
+          window.faturaData.currentInvoice.forEach(t => {
+            html += `
+                   <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: var(--input-bg); border-radius: 8px;">
+                     <div style="max-width: 70%;">
+                        <span style="font-weight: 500; font-size: 13px;">${t.desc}</span>
+                        <div style="font-size: 10px; color: #8B5CF6; font-weight: 600;">NuBank ${t.type === 'parcelado' ? (t.crP + '/' + t.parcels) : '(à vista)'}</div>
+                     </div>
+                     <span style="color: var(--warning); font-weight: 600;">${formatCurrency(t.val)}</span>
+                   </div>`;
+          });
+          html += `<div style="margin-top: 15px; border-top: 1px solid var(--glass-border);"></div>`;
+        }
+
+        let manualCount = 0;
+        if (catAccs.length > 0) {
+          html += `<div style="font-size: 11px; color: var(--text-muted); margin-top: 10px; margin-bottom: 5px;">Lançamentos Globais SMPLS (${catName}):</div>`;
+          catAccs.forEach(a => {
+            let badge = a.isBoleto ? '<i class="fa-solid fa-barcode"></i> Boleto' : (a.name.includes("FATURA NUBANK") ? '<i class="fa-solid fa-bolt"></i> Injetado do Cartão' : 'Manual / Avulso');
+            html += `
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: var(--input-bg); border-radius: 8px;">
+                    <div style="max-width: 70%;">
+                       <span style="font-weight: 500; font-size: 13px;">${a.name}</span>
+                       <div style="font-size: 10px; color: var(--text-muted);">${badge}</div>
+                    </div>
+                    <span style="color: var(--danger); font-weight: 600;">${formatCurrency(a.value)}</span>
+                  </div>`;
+            manualCount++;
+          });
+        }
+
+        if (manualCount === 0 && html === "") {
+          html = `<div style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 20px;">Nenhum lançamento no sistema.</div>`;
+        }
+
+        listEl.innerHTML = html;
+        showModal("modal-category");
+      };
+
+      document.getElementById("close-modal-category").onclick = () => closeModal("modal-category");
+
+      window.toggleStatus = (id) => {
+        const a = appData[currentMonth].find(x => x.id === id);
+        if (a) { a.ok = !a.ok; saveData(); }
+      };
+
+      document.getElementById("edit-renda-btn").onclick = () => {
+        const r = appRendas[currentMonth] || { meu: 0, dela: 0, poup: 0 };
+        document.getElementById("renda-meu").value = r.meu || '';
+        document.getElementById("renda-dela").value = r.dela || '';
+        document.getElementById("renda-poup").value = r.poup || '';
+        showModal("modal-rendas");
+      };
+      document.getElementById("close-modal-rendas").onclick = () => closeModal("modal-rendas");
+      document.getElementById("save-rendas-btn").onclick = () => {
+        appRendas[currentMonth] = {
+          meu: parseFloat(document.getElementById("renda-meu").value) || 0,
+          dela: parseFloat(document.getElementById("renda-dela").value) || 0,
+          poup: parseFloat(document.getElementById("renda-poup").value) || 0
+        };
+        saveData(); closeModal("modal-rendas");
+      };
+
+      // EVENTOS DE NAVEGAÇÃO E AÇÕES
+      document.getElementById("export-data-btn").onclick = () => {
+        if(window.logAuditEvent) window.logAuditEvent("EXPORT_DATA");
+        const d = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ contas: appData, rendas: appRendas }));
+        const a = document.createElement('a'); a.href = d; a.download = "backup.json"; a.click();
+      };
+
+      // EXPORTS PARA O FATURA RUNTIME
+      window.smplsSaveData = saveData;
+      window.smplsRenderAll = renderAll;
+      window.smplsRenderMonthList = renderMonthList;
+    }
+    
+    init();
+
+    let dashGrid;
+    
+    function initGridStack() {
+      const gridEl = document.querySelector('.grid-stack');
+      if (!gridEl) return;
+      
+      // 12 columns by default (provides ultra smooth granular sizing)
+      dashGrid = GridStack.init({
+        cellHeight: 140, // Keeps the vertical snap rigid and clean
+        margin: 16, // Equivalent to our old 1rem gap
+        column: 12,
+        animate: true,
+        disableResize: true, // Fixed size, no resizing handles, as requested!
+        resizable: { handles: 'se' } // Will be ignored by disableResize
+      });
+
+      // Load saved 2D Free-Form layout
+      const savedLayout = localStorage.getItem('SMPLS_GridStackLayout_v5');
+      if (savedLayout) {
+        try {
+          let parsedLayout = JSON.parse(savedLayout);
+          // Auto-Detect Mobile Corruption (Se muitos cards estiverem comprimidos em w:1)
+          let isCorrupted = parsedLayout.filter(n => n.w <= 1).length >= 3;
+          if (isCorrupted) {
+              console.warn("Layout mobile corrompido detectado. Resetando para default...");
+              localStorage.removeItem('SMPLS_GridStackLayout_v5');
+          } else {
+              dashGrid.load(parsedLayout);
+          }
+        } catch(e) {}
+      }
+
+      // Save layout continuously when moving/resizing items
+      dashGrid.on('change', function(e, items) {
+        if (!items) return;
+        
+        // Anti-Destruction: Se a tela ficou pequena (Modo Mobile), NÃO salve por cima do layout oficial!
+        if (window.innerWidth <= 800) return;
+        
+        const layout = dashGrid.save();
+        localStorage.setItem('SMPLS_GridStackLayout_v5', JSON.stringify(layout));
+        
+        // Sync persistente com o banco de dados
+        if(window.smplsCloudSave) window.smplsCloudSave({ layout: layout });
+
+        // Also trigger ApexCharts resize because GridStack uses CSS sizing transitions
+        window.dispatchEvent(new Event('resize'));
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 300);
+      });
+      
+      dashGrid.on('resizestop', function(event, elem) { 
+      // Guaranteed ApexCharts Sync
+      setTimeout(() => {
+          window.dispatchEvent(new Event('resize'));
+          if (typeof renderDashboard === 'function' && window.currentMonth) renderDashboard(window.currentMonth);
+          if (window.updateCharts) window.updateCharts();
+          Object.values(window.apexCharts || {}).forEach(c => c.windowResizeHandler && c.windowResizeHandler());
+      }, 700);
+ });
+
+      // Force ApexCharts to recalculate everything after initial GridStack positioning
+      setTimeout(() => {
+          window.dispatchEvent(new Event('resize'));
+          if (typeof renderDashboard === 'function' && window.currentMonth) renderDashboard(window.currentMonth);
+          if (window.updateCharts) window.updateCharts();
+          // Garante que todos os SVG Charts de fato atualizem o stroke de width no pai final
+          Object.values(window.apexCharts || {}).forEach(c => c.windowResizeHandler && c.windowResizeHandler());
+      }, 500);
+    }
+    
+    initGridStack();
+  
+
+    
+  </script>
+<script>
+    // Fechar todos os modais ao pressionar ESC globalmente
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        const modals = document.querySelectorAll(".modal-overlay");
+        modals.forEach(m => {
+          if (!m.classList.contains("hidden")) {
+            m.classList.add("hidden");
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>
