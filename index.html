@@ -762,154 +762,197 @@
     ::-webkit-scrollbar-thumb:hover {
       background: var(--glass-border);
     }
-  </style>
+  
+    /* Onboarding Modal */
+    #modal-onboarding {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 99999;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    #modal-onboarding.hidden {
+      display: none !important;
+    }
+    #modal-onboarding .modal-content {
+      background: var(--card-bg, #161922);
+      border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.1));
+      border-radius: 16px;
+      max-width: 700px;
+      width: 90%;
+      text-align: center;
+      padding: 2.5rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+    #modal-onboarding h2 {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+      color: var(--text-main);
+    }
+    #modal-onboarding p.subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 2rem;
+    }
+    .onboarding-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 2rem;
+    }
+    .onboarding-pill {
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
+    }
+    .onboarding-pill i {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      transition: color 0.2s;
+    }
+    .onboarding-pill span {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+    .onboarding-pill:hover {
+      background: var(--row-hover);
+    }
+    .onboarding-pill.selected {
+      background: rgba(45, 212, 191, 0.1);
+      border-color: var(--primary);
+    }
+    .onboarding-pill.selected i {
+      color: var(--primary);
+    }
+    #modal-onboarding .actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      border-top: 1px solid var(--glass-border);
+      padding-top: 1.5rem;
+    }
+    .btn-glow {
+      background: var(--primary) !important;
+      color: #000 !important;
+      font-weight: 700 !important;
+      border: none !important;
+      box-shadow: 0 0 15px rgba(45, 212, 191, 0.4);
+    }
+    .btn-glow:hover {
+      box-shadow: 0 0 25px rgba(45, 212, 191, 0.6);
+      transform: translateY(-1px);
+    }
+
+</style>
 <!-- dependencias do leitor de fatura -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://unpkg.com/@phosphor-icons/web@2.0.3"></script>
-<!-- Firebase Auth Guard & Cloud Database Engine -->
-<script type="module">
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-      import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-      import { getFirestore, doc, setDoc, getDoc, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-
-      const firebaseConfig = {
-          apiKey: "AIzaSyAPjjF6Dc71nmVwdTVBTPfwPudab0VpNJc",
-          authDomain: "smpls-48599.firebaseapp.com",
-          projectId: "smpls-48599",
-          storageBucket: "smpls-48599.firebasestorage.app",
-          messagingSenderId: "388806148095",
-          appId: "1:388806148095:web:bae32aace905298063b1ca"
-      };
-
-      const app = initializeApp(firebaseConfig);
-      
-      // AppCheck Integration (Requires Recaptcha v3 setup in Firebase Console before deploy)
-      import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js";
-      
-      if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-          self.FIREBASE_APPCHECK_DEBUG_TOKEN = '3b469af1-b203-4c07-b2f5-b3a6d96de5b8';
-      }
-
-      initializeAppCheck(app, {
-           provider: new ReCaptchaV3Provider('6LeekJUtAAAAAFBDnbo2dOOlVAYdmlI1IId8WFNJ'),
-           isTokenAutoRefreshEnabled: true
-      });
-
-      const auth = getAuth(app);
-      const db = getFirestore(app);
-      let currentUserUID = null;
-      
-      // Make logout function global so other scripts/buttons can access it if needed
+<!-- Storage Engine & Local Initialization -->
+<script>
+      // Global Local Logout function
       window.firebaseLogout = () => {
-          signOut(auth).then(() => {
-              window.location.href = 'login.html';
-          });
+          if (confirm("Deseja limpar os dados salvos localmente?")) {
+              localStorage.removeItem('gestao_contas_data_v2');
+              localStorage.removeItem('gestao_rendas_v2');
+              localStorage.removeItem('FinDash_HistoryData');
+              localStorage.removeItem('FinDash_CustomCategories');
+              localStorage.removeItem('SMPLS_GridStackLayout_v5');
+              window.location.reload();
+          }
       };
 
-      // Global Audit Logger
+      // Global Audit Logger stub
       window.logAuditEvent = async (actionDesc) => {
-          if (!currentUserUID) return;
-          try {
-              await addDoc(collection(db, 'audit_logs'), {
-                  uid: currentUserUID,
-                  action: actionDesc,
-                  timestamp: serverTimestamp()
-              });
-          } catch(e) {
-              console.error("Audit Log bloqueado ou falhou:", e);
-          }
+          console.log("[Local Audit]", actionDesc);
       };
 
-      // Global Cloud Save Dispatcher (Called by your application when data changes)
+      // Global Local Save Dispatcher (Persists data directly in localStorage)
       window.smplsCloudSave = async (dataPackage) => {
-          if (!currentUserUID) return;
+          if (!dataPackage) return;
           try {
-              await setDoc(doc(db, "usuarios", currentUserUID), dataPackage, { merge: true });
+              if (dataPackage.history) localStorage.setItem('FinDash_HistoryData', JSON.stringify(dataPackage.history));
+              if (dataPackage.categories) localStorage.setItem('FinDash_CustomCategories', JSON.stringify(dataPackage.categories));
+              if (dataPackage.layout) localStorage.setItem('SMPLS_GridStackLayout_v5', JSON.stringify(dataPackage.layout));
+              if (dataPackage.contas) localStorage.setItem('gestao_contas_data_v2', JSON.stringify(dataPackage.contas));
+              if (dataPackage.rendas) localStorage.setItem('gestao_rendas_v2', JSON.stringify(dataPackage.rendas));
           } catch(e) {
-              console.error("Erro ao salvar na nuvem:", e);
+              console.error("Erro ao salvar dados localmente:", e);
           }
       };
 
-      onAuthStateChanged(auth, async (user) => {
-          if (!user) {
-              window.location.href = 'login.html';
-          } else {
-              currentUserUID = user.uid;
-              
-              try {
-                  const cloudDoc = await getDoc(doc(db, "usuarios", user.uid));
-                  
-                  if (cloudDoc.exists()) {
-                      // Already has data in the cloud, load it.
-                      if(window.smplsCloudLoad) window.smplsCloudLoad(cloudDoc.data());
-                      document.body.classList.add('ready');
-                  } else {
-                      // PRIMEIRA VEZ NA NUVEM! Caminhão de Mudança em Ação
-                      // Pega tudo do antigo localStorage
-                      console.log("Iniciando Migração Local -> Cloud...");
-                      const oldHistory = JSON.parse(localStorage.getItem('FinDash_HistoryData')) || [];
-                      const oldCategories = JSON.parse(localStorage.getItem('FinDash_CustomCategories')) || {};
-                      const oldGrid = JSON.parse(localStorage.getItem('SMPLS_GridStackLayout_v5')) || [];
-                      let oldRendas = {};
-                      
-                      const oldDataPackage = {
-                          history: oldHistory,
-                          categories: oldCategories,
-                          layout: oldGrid,
-                          rendas: {} // To simulate if there was an appRendas key.
-                      };
-                      
-                      // Push to Cloud for the first and final time
-                      await setDoc(doc(db, "usuarios", user.uid), oldDataPackage);
-                      
-                      console.log("Migração Completa!");
-                      if(window.smplsCloudLoad) window.smplsCloudLoad(oldDataPackage);
-                      document.body.classList.add('ready');
-                  }
-              } catch(e) {
-                  // Fallback if rules block or offline
-                  const fallBackData = { 
-                      history: JSON.parse(localStorage.getItem('FinDash_HistoryData')) || [],
-                      categories: JSON.parse(localStorage.getItem('FinDash_CustomCategories')) || {},
-                      layout: JSON.parse(localStorage.getItem('SMPLS_GridStackLayout_v5')) || []
-                  };
-                  if(window.smplsCloudLoad) window.smplsCloudLoad(fallBackData);
-                  document.body.classList.add('ready');
-              }
-          }
-      });
-    // Utility function: Auto-escapes variables in HTML dynamically injected to prevent XSS
-    window.escapeHTML = function (str) {
-      if (typeof str !== 'string') return str;
-      return str.replace(/[&<>'"]/g, 
-        tag => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            "'": '&#39;',
-            '"': '&quot;'
-        }[tag] || tag));
-    };
+      // Utility function: Auto-escapes variables in HTML dynamically injected to prevent XSS
+      window.escapeHTML = function (str) {
+        if (typeof str !== 'string') return str;
+        return str.replace(/[&<>'"]/g, 
+          tag => ({
+              '&': '&amp;',
+              '<': '&lt;',
+              '>': '&gt;',
+              "'": '&#39;',
+              '"': '&quot;'
+          }[tag] || tag));
+      };
 
-    // Fast-boot: Start UI with local cache immediately instead of waiting for cloud.
-    window.addEventListener('DOMContentLoaded', () => {
-        const fallBackData = { 
-            history: JSON.parse(localStorage.getItem('FinDash_HistoryData')) || [],
-            categories: JSON.parse(localStorage.getItem('FinDash_CustomCategories')) || {},
-            layout: JSON.parse(localStorage.getItem('SMPLS_GridStackLayout_v5')) || []
-        };
-        // Boot up before sync
-        if(window.smplsCloudLoad) window.smplsCloudLoad(fallBackData);
-    });
+      // Boot UI with local storage cache
+      const initDashboardLocal = () => {
+          try {
+              let fbH = [], fbC = {}, fbG = [];
+              try { fbH = JSON.parse(localStorage.getItem('FinDash_HistoryData')) || []; } catch(e){}
+              try { fbC = JSON.parse(localStorage.getItem('FinDash_CustomCategories')) || {}; } catch(e){}
+              try { fbG = JSON.parse(localStorage.getItem('SMPLS_GridStackLayout_v5')) || []; } catch(e){}
+
+              let localContas = {}, localRendas = {};
+              try { localContas = JSON.parse(localStorage.getItem('gestao_contas_data_v2')) || {}; } catch(e){}
+              try { localRendas = JSON.parse(localStorage.getItem('gestao_rendas_v2')) || {}; } catch(e){}
+
+              const localDataPackage = {
+                  history: fbH,
+                  categories: fbC,
+                  layout: fbG,
+                  contas: localContas,
+                  rendas: localRendas
+              };
+
+              if (window.smplsCloudLoad) {
+                  window.smplsCloudLoad(localDataPackage);
+              }
+          } catch(e) {
+              console.error("Erro ao carregar dados locais:", e);
+          } finally {
+              document.body.classList.add('ready');
+          }
+      };
+
+      if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', initDashboardLocal);
+      } else {
+          initDashboardLocal();
+      }
   </script>
 <script src="parsers/nubank.js"></script>
 <script src="parsers/itau.js"></script>
-<script src="fatura_app.js?v=6"></script>
+<script src="fatura_app.js?v=1787581019725"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/gridstack.js/9.2.2/gridstack.min.css" rel="stylesheet"/>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gridstack.js/9.2.2/gridstack-all.js"></script>
 </head>
 <body>
+
 <div class="background-animation">
 <div class="blob blob1"></div>
 <div class="blob blob2"></div>
@@ -957,7 +1000,10 @@
 <main class="view active-view" id="view-dashboard">
 <header class="main-header">
 <div>
-<h2>Visão Geral</h2>
+<h2 style="display:flex; align-items:center; gap: 12px;">
+Visão Geral 
+<i class="ph ph-eye" id="eye-toggle" style="cursor:pointer; font-size: 22px; color: var(--text-muted); transition: 0.2s;" onclick="toggleHideValues()" title="Ativar/Desativar modo privacidade"></i>
+</h2>
 <p class="subtitle" id="dash-subtitle">Visão estratégica do mês selecionado</p>
 </div>
 </header>
@@ -1436,10 +1482,21 @@
 </div>
 </div>
 <script>
-    window.onerror = function (msg, url, line, col, error) {
-      alert("JS Error: " + msg + " \nLine: " + line + "\nCol: " + col);
-      return false;
-    };
+  function toggleHideValues() {
+    let mode = localStorage.getItem('hideValues') === 'true';
+    localStorage.setItem('hideValues', !mode);
+    let eye = document.getElementById('eye-toggle');
+    if (eye) eye.className = !mode ? 'ph ph-eye-closed' : 'ph ph-eye';
+    renderDashboard(currentMonth);
+    if(window.renderDynamicCards) window.renderDynamicCards();
+  }
+  
+  document.addEventListener('DOMContentLoaded', () => {
+    let eye = document.getElementById('eye-toggle');
+    if (eye && localStorage.getItem('hideValues') === 'true') {
+        eye.className = 'ph ph-eye-closed';
+    }
+  });
 
     const DATA_KEY = "gestao_contas_data_v2";
     const RENDAS_KEY = "gestao_rendas_v2";
@@ -1448,982 +1505,8 @@
       document.body.classList.add("light-theme");
     }
 
-    let appData = {
-      "2026-07": [
-        {
-          "id": 132026,
-          "name": "FINACIAMENTO",
-          "value": 976.0,
-          "ok": true
-        },
-        {
-          "id": 1132026,
-          "name": "NU 15",
-          "value": 1870.0,
-          "ok": true
-        },
-        {
-          "id": 2132026,
-          "name": "CONDOMINIO 10 B",
-          "value": 337.0,
-          "ok": true
-        },
-        {
-          "id": 3132026,
-          "name": "HAVAN 10",
-          "value": 137.0,
-          "ok": true
-        },
-        {
-          "id": 4132026,
-          "name": "ENTRADA  B",
-          "value": 220.0,
-          "ok": false
-        },
-        {
-          "id": 5132026,
-          "name": "FACUL 10",
-          "value": 321.0,
-          "ok": true
-        },
-        {
-          "id": 6132026,
-          "name": "TERAPIA",
-          "value": 140.0,
-          "ok": true
-        },
-        {
-          "id": 7132026,
-          "name": "NET",
-          "value": 110.0,
-          "ok": true
-        },
-        {
-          "id": 8132026,
-          "name": "LUZ",
-          "value": 132.0,
-          "ok": true
-        },
-        {
-          "id": 9132026,
-          "name": "VIVO MEU 10",
-          "value": 46.0,
-          "ok": true
-        },
-        {
-          "id": 10132026,
-          "name": "SHOPEE 10",
-          "value": 122.0,
-          "ok": true
-        },
-        {
-          "id": 11132026,
-          "name": "VIVO DELA 10",
-          "value": 46.0,
-          "ok": true
-        },
-        {
-          "id": 12132026,
-          "name": "GÁS B",
-          "value": 22.0,
-          "ok": true
-        },
-        {
-          "id": 13132026,
-          "name": "IPTU",
-          "value": 41.26,
-          "ok": true
-        },
-        {
-          "id": 14132026,
-          "name": "GASOLINA",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 16132026,
-          "name": "ACADEMIA",
-          "value": 200.0,
-          "ok": false
-        },
-        {
-          "id": 17132026,
-          "name": "CARTAO DE TODOS",
-          "value": 40.0,
-          "ok": false
-        },
-        {
-          "id": 18132026,
-          "name": "SPOTFY",
-          "value": 22.0,
-          "ok": false
-        },
-        {
-          "id": 19132026,
-          "name": "APPLE",
-          "value": 6.0,
-          "ok": false
-        },
-        {
-          "id": 20132026,
-          "name": "TENIS 1X",
-          "value": 359.5,
-          "ok": false
-        },
-        {
-          "id": 21132026,
-          "name": "AUTO ESCOLA",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 22132026,
-          "name": "ALURA 1 ANO",
-          "value": 87.2,
-          "ok": false
-        },
-        {
-          "id": 23132026,
-          "name": "MAQUINA DE LAVAR",
-          "value": 136.0,
-          "ok": false
-        },
-        {
-          "id": 24132026,
-          "name": "SAPATO",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 25132026,
-          "name": "OCULOS",
-          "value": 63.0,
-          "ok": false
-        },
-        {
-          "id": 26132026,
-          "name": "SHOPEE 10",
-          "value": 122.0,
-          "ok": false
-        }
-      ],
-      "2026-08": [
-        {
-          "id": 152026,
-          "name": "FINACIAMENTO",
-          "value": 960.0,
-          "ok": false
-        },
-        {
-          "id": 1152026,
-          "name": "NU 15",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 2152026,
-          "name": "CONDOMINIO 10 B",
-          "value": 340.0,
-          "ok": false
-        },
-        {
-          "id": 3152026,
-          "name": "HAVAN 10",
-          "value": 106.0,
-          "ok": false
-        },
-        {
-          "id": 4152026,
-          "name": "ENTRADA  B",
-          "value": 365.0,
-          "ok": false
-        },
-        {
-          "id": 5152026,
-          "name": "FACUL 10",
-          "value": 225.0,
-          "ok": false
-        },
-        {
-          "id": 6152026,
-          "name": "TERAPIA",
-          "value": 140.0,
-          "ok": false
-        },
-        {
-          "id": 7152026,
-          "name": "NET",
-          "value": 110.0,
-          "ok": false
-        },
-        {
-          "id": 8152026,
-          "name": "LUZ",
-          "value": 154.0,
-          "ok": false
-        },
-        {
-          "id": 9152026,
-          "name": "VIVO MEU 10",
-          "value": 77.0,
-          "ok": false
-        },
-        {
-          "id": 10152026,
-          "name": "SHOPEE 10",
-          "value": 122.0,
-          "ok": false
-        },
-        {
-          "id": 11152026,
-          "name": "VIVO DELA 10",
-          "value": 46.0,
-          "ok": false
-        },
-        {
-          "id": 12152026,
-          "name": "GÁS B",
-          "value": 36.37,
-          "ok": false
-        },
-        {
-          "id": 13152026,
-          "name": "IPTU",
-          "value": 41.26,
-          "ok": false
-        },
-        {
-          "id": 14152026,
-          "name": "GASOLINA",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 16152026,
-          "name": "ACADEMIA",
-          "value": 200.0,
-          "ok": false
-        },
-        {
-          "id": 17152026,
-          "name": "CARTAO DE TODOS",
-          "value": 40.0,
-          "ok": false
-        },
-        {
-          "id": 18152026,
-          "name": "SPOTFY",
-          "value": 22.0,
-          "ok": false
-        },
-        {
-          "id": 19152026,
-          "name": "APPLE",
-          "value": 6.0,
-          "ok": false
-        },
-        {
-          "id": 20152026,
-          "name": "TENIS 1X",
-          "value": 378.0,
-          "ok": false
-        },
-        {
-          "id": 21152026,
-          "name": "AUTO ESCOLA",
-          "value": 280.0,
-          "ok": false
-        },
-        {
-          "id": 22152026,
-          "name": "ALURA 1 ANO",
-          "value": 87.2,
-          "ok": false
-        },
-        {
-          "id": 23152026,
-          "name": "MAQUINA DE LAVAR",
-          "value": 136.0,
-          "ok": false
-        },
-        {
-          "id": 24152026,
-          "name": "SAPATO",
-          "value": 67.0,
-          "ok": false
-        },
-        {
-          "id": 25152026,
-          "name": "OCULOS",
-          "value": 63.0,
-          "ok": false
-        },
-        {
-          "id": 26152026,
-          "name": "SHOPEE 10",
-          "value": 122.0,
-          "ok": false
-        }
-      ],
-      "2026-09": [
-        {
-          "id": 172026,
-          "name": "FINACIAMENTO",
-          "value": 1016.0,
-          "ok": false
-        },
-        {
-          "id": 1172026,
-          "name": "NU 15",
-          "value": 1000.0,
-          "ok": false
-        },
-        {
-          "id": 2172026,
-          "name": "CONDOMINIO 10 B",
-          "value": 400.0,
-          "ok": false
-        },
-        {
-          "id": 3172026,
-          "name": "HAVAN 10",
-          "value": 106.0,
-          "ok": false
-        },
-        {
-          "id": 4172026,
-          "name": "ENTRADA  B",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 5172026,
-          "name": "FACUL 10",
-          "value": 214.0,
-          "ok": false
-        },
-        {
-          "id": 6172026,
-          "name": "TERAPIA",
-          "value": 140.0,
-          "ok": false
-        },
-        {
-          "id": 7172026,
-          "name": "NET",
-          "value": 110.0,
-          "ok": false
-        },
-        {
-          "id": 8172026,
-          "name": "LUZ",
-          "value": 194.0,
-          "ok": false
-        },
-        {
-          "id": 9172026,
-          "name": "VIVO MEU 10",
-          "value": 46.0,
-          "ok": false
-        },
-        {
-          "id": 10172026,
-          "name": "SHOPEE 10",
-          "value": 122.0,
-          "ok": false
-        },
-        {
-          "id": 11172026,
-          "name": "VIVO DELA 10",
-          "value": 46.0,
-          "ok": false
-        },
-        {
-          "id": 12172026,
-          "name": "GÁS B",
-          "value": 36.37,
-          "ok": false
-        },
-        {
-          "id": 13172026,
-          "name": "IPTU",
-          "value": 41.26,
-          "ok": false
-        },
-        {
-          "id": 14172026,
-          "name": "GASOLINA",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 16172026,
-          "name": "ACADEMIA",
-          "value": 200.0,
-          "ok": false
-        },
-        {
-          "id": 17172026,
-          "name": "CARTAO DE TODOS",
-          "value": 40.0,
-          "ok": false
-        },
-        {
-          "id": 18172026,
-          "name": "SPOTFY",
-          "value": 22.0,
-          "ok": false
-        },
-        {
-          "id": 19172026,
-          "name": "APPLE",
-          "value": 6.0,
-          "ok": false
-        },
-        {
-          "id": 20172026,
-          "name": "TENIS 1X",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 21172026,
-          "name": "AUTO ESCOLA",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 22172026,
-          "name": "ALURA 1 ANO",
-          "value": 87.2,
-          "ok": false
-        },
-        {
-          "id": 23172026,
-          "name": "MAQUINA DE LAVAR",
-          "value": 136.0,
-          "ok": false
-        },
-        {
-          "id": 24172026,
-          "name": "SAPATO",
-          "value": 67.0,
-          "ok": false
-        },
-        {
-          "id": 25172026,
-          "name": "OCULOS",
-          "value": 63.0,
-          "ok": false
-        },
-        {
-          "id": 26172026,
-          "name": "SHOPEE 10",
-          "value": 122.0,
-          "ok": false
-        }
-      ],
-      "2026-10": [
-        {
-          "id": 192026,
-          "name": "FINACIAMENTO",
-          "value": 1016.0,
-          "ok": false
-        },
-        {
-          "id": 1192026,
-          "name": "NU 15",
-          "value": 1000.0,
-          "ok": false
-        },
-        {
-          "id": 2192026,
-          "name": "CONDOMINIO 10 B",
-          "value": 400.0,
-          "ok": false
-        },
-        {
-          "id": 3192026,
-          "name": "HAVAN 10",
-          "value": 106.0,
-          "ok": false
-        },
-        {
-          "id": 4192026,
-          "name": "ENTRADA  B",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 5192026,
-          "name": "FACUL 10",
-          "value": 214.0,
-          "ok": false
-        },
-        {
-          "id": 6192026,
-          "name": "TERAPIA",
-          "value": 140.0,
-          "ok": false
-        },
-        {
-          "id": 7192026,
-          "name": "NET",
-          "value": 110.0,
-          "ok": false
-        },
-        {
-          "id": 8192026,
-          "name": "LUZ",
-          "value": 194.0,
-          "ok": false
-        },
-        {
-          "id": 9192026,
-          "name": "VIVO MEU 10",
-          "value": 46.0,
-          "ok": false
-        },
-        {
-          "id": 10192026,
-          "name": "SHOPEE 10",
-          "value": 122.0,
-          "ok": false
-        },
-        {
-          "id": 11192026,
-          "name": "VIVO DELA 10",
-          "value": 46.0,
-          "ok": false
-        },
-        {
-          "id": 12192026,
-          "name": "GÁS B",
-          "value": 36.37,
-          "ok": false
-        },
-        {
-          "id": 13192026,
-          "name": "IPTU",
-          "value": 41.26,
-          "ok": false
-        },
-        {
-          "id": 14192026,
-          "name": "GASOLINA",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 16192026,
-          "name": "ACADEMIA",
-          "value": 200.0,
-          "ok": false
-        },
-        {
-          "id": 17192026,
-          "name": "CARTAO DE TODOS",
-          "value": 40.0,
-          "ok": false
-        },
-        {
-          "id": 18192026,
-          "name": "SPOTFY",
-          "value": 22.0,
-          "ok": false
-        },
-        {
-          "id": 19192026,
-          "name": "APPLE",
-          "value": 6.0,
-          "ok": false
-        },
-        {
-          "id": 20192026,
-          "name": "TENIS 1X",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 21192026,
-          "name": "AUTO ESCOLA",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 22192026,
-          "name": "ALURA 1 ANO",
-          "value": 87.2,
-          "ok": false
-        },
-        {
-          "id": 23192026,
-          "name": "MAQUINA DE LAVAR",
-          "value": 136.0,
-          "ok": false
-        },
-        {
-          "id": 24192026,
-          "name": "SAPATO",
-          "value": 67.0,
-          "ok": false
-        },
-        {
-          "id": 25192026,
-          "name": "OCULOS",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 26192026,
-          "name": "SHOPEE 10",
-          "value": 122.0,
-          "ok": false
-        }
-      ],
-      "2026-11": [
-        {
-          "id": 212026,
-          "name": "FINACIAMENTO",
-          "value": 1016.0,
-          "ok": false
-        },
-        {
-          "id": 1212026,
-          "name": "NU 15",
-          "value": 1000.0,
-          "ok": false
-        },
-        {
-          "id": 2212026,
-          "name": "CONDOMINIO 10 B",
-          "value": 400.0,
-          "ok": false
-        },
-        {
-          "id": 3212026,
-          "name": "HAVAN 10",
-          "value": 43.0,
-          "ok": false
-        },
-        {
-          "id": 4212026,
-          "name": "ENTRADA  B",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 5212026,
-          "name": "FACUL 10",
-          "value": 214.0,
-          "ok": false
-        },
-        {
-          "id": 6212026,
-          "name": "TERAPIA",
-          "value": 140.0,
-          "ok": false
-        },
-        {
-          "id": 7212026,
-          "name": "NET",
-          "value": 110.0,
-          "ok": false
-        },
-        {
-          "id": 8212026,
-          "name": "LUZ",
-          "value": 194.0,
-          "ok": false
-        },
-        {
-          "id": 9212026,
-          "name": "VIVO MEU 10",
-          "value": 46.0,
-          "ok": false
-        },
-        {
-          "id": 10212026,
-          "name": "SHOPEE 10",
-          "value": 122.0,
-          "ok": false
-        },
-        {
-          "id": 11212026,
-          "name": "VIVO DELA 10",
-          "value": 46.0,
-          "ok": false
-        },
-        {
-          "id": 12212026,
-          "name": "GÁS B",
-          "value": 36.37,
-          "ok": false
-        },
-        {
-          "id": 13212026,
-          "name": "IPTU",
-          "value": 41.26,
-          "ok": false
-        },
-        {
-          "id": 14212026,
-          "name": "GASOLINA",
-          "value": 500.0,
-          "ok": false
-        },
-        {
-          "id": 16212026,
-          "name": "ACADEMIA",
-          "value": 200.0,
-          "ok": false
-        },
-        {
-          "id": 17212026,
-          "name": "CARTAO DE TODOS",
-          "value": 40.0,
-          "ok": false
-        },
-        {
-          "id": 18212026,
-          "name": "SPOTFY",
-          "value": 22.0,
-          "ok": false
-        },
-        {
-          "id": 19212026,
-          "name": "APPLE",
-          "value": 6.0,
-          "ok": false
-        },
-        {
-          "id": 20212026,
-          "name": "TENIS 1X",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 21212026,
-          "name": "AUTO ESCOLA",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 22212026,
-          "name": "ALURA 1 ANO",
-          "value": 87.2,
-          "ok": false
-        },
-        {
-          "id": 23212026,
-          "name": "MAQUINA DE LAVAR",
-          "value": 136.0,
-          "ok": false
-        },
-        {
-          "id": 24212026,
-          "name": "SAPATO",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 25212026,
-          "name": "OCULOS",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 26212026,
-          "name": "SHOPEE 10",
-          "value": 122.0,
-          "ok": false
-        }
-      ],
-      "2026-12": [
-        {
-          "id": 232026,
-          "name": "FINACIAMENTO",
-          "value": 1016.0,
-          "ok": false
-        },
-        {
-          "id": 1232026,
-          "name": "NU 15",
-          "value": 1000.0,
-          "ok": false
-        },
-        {
-          "id": 2232026,
-          "name": "CONDOMINIO 10 B",
-          "value": 400.0,
-          "ok": false
-        },
-        {
-          "id": 3232026,
-          "name": "HAVAN 10",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 4232026,
-          "name": "ENTRADA  B",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 5232026,
-          "name": "FACUL 10",
-          "value": 214.0,
-          "ok": false
-        },
-        {
-          "id": 6232026,
-          "name": "TERAPIA",
-          "value": 140.0,
-          "ok": false
-        },
-        {
-          "id": 7232026,
-          "name": "NET",
-          "value": 110.0,
-          "ok": false
-        },
-        {
-          "id": 8232026,
-          "name": "LUZ",
-          "value": 194.0,
-          "ok": false
-        },
-        {
-          "id": 9232026,
-          "name": "VIVO MEU 10",
-          "value": 46.0,
-          "ok": false
-        },
-        {
-          "id": 10232026,
-          "name": "SHOPEE 10",
-          "value": 122.0,
-          "ok": false
-        },
-        {
-          "id": 11232026,
-          "name": "VIVO DELA 10",
-          "value": 46.0,
-          "ok": false
-        },
-        {
-          "id": 12232026,
-          "name": "GÁS B",
-          "value": 36.37,
-          "ok": false
-        },
-        {
-          "id": 13232026,
-          "name": "IPTU",
-          "value": 41.26,
-          "ok": false
-        },
-        {
-          "id": 14232026,
-          "name": "GASOLINA",
-          "value": 500.0,
-          "ok": false
-        },
-        {
-          "id": 16232026,
-          "name": "ACADEMIA",
-          "value": 200.0,
-          "ok": false
-        },
-        {
-          "id": 17232026,
-          "name": "CARTAO DE TODOS",
-          "value": 40.0,
-          "ok": false
-        },
-        {
-          "id": 18232026,
-          "name": "SPOTFY",
-          "value": 22.0,
-          "ok": false
-        },
-        {
-          "id": 19232026,
-          "name": "APPLE",
-          "value": 6.0,
-          "ok": false
-        },
-        {
-          "id": 20232026,
-          "name": "TENIS 1X",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 21232026,
-          "name": "AUTO ESCOLA",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 22232026,
-          "name": "ALURA 1 ANO",
-          "value": 87.2,
-          "ok": false
-        },
-        {
-          "id": 23232026,
-          "name": "MAQUINA DE LAVAR",
-          "value": 136.0,
-          "ok": false
-        },
-        {
-          "id": 24232026,
-          "name": "SAPATO",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 25232026,
-          "name": "OCULOS",
-          "value": 0.0,
-          "ok": false
-        },
-        {
-          "id": 26232026,
-          "name": "SHOPEE 10",
-          "value": 122.0,
-          "ok": false
-        }
-      ]
-    };
-    let appRendas = {
-      "2026-07": {
-        "meu": 2500.0,
-        "dela": 2000.0
-      },
-      "2026-08": {
-        "meu": 2500.0,
-        "dela": 2000.0
-      },
-      "2026-09": {
-        "meu": 2500.0,
-        "dela": 2000.0
-      },
-      "2026-10": {
-        "meu": 2500.0,
-        "dela": 2000.0
-      },
-      "2026-11": {
-        "meu": 2500.0,
-        "dela": 2000.0
-      },
-      "2026-12": {
-        "meu": 2500.0,
-        "dela": 2000.0
-      }
-    };
+    let appData = {};
+    let appRendas = {};
     let availableMonths = Object.keys(appData).sort().reverse();
 
     function loadData() {
@@ -2470,7 +1553,10 @@
       if (m) m.classList.add('hidden');
     }
 
-    const formatCurrency = (val) => Number(val).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const formatCurrency = (val) => {
+      if (localStorage.getItem('hideValues') === 'true') return 'R$ ••••••';
+      return Number(val).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    };
     const formatMonthString = (yyyyMm) => {
       const [y, m] = yyyyMm.split("-");
       return new Date(y, parseInt(m) - 1, 1).toLocaleDateString("pt-BR", { month: 'long', year: 'numeric' }).toUpperCase();
@@ -2730,23 +1816,26 @@
         let parcelasHtml = "";
         let count = 0;
 
-        // 1. NuBank Parceladas
-        if (window.faturaData && window.faturaData.savedNubankParcels) {
-          window.faturaData.savedNubankParcels.forEach(t => {
-            if (t.crP <= t.parcels) {
-              parcelasHtml += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: var(--glass-border); border-radius: 8px; border: 1px solid var(--glass-border); font-size: 12px; margin-bottom: 6px;">
-                        <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 65%;">
-                            <span style="font-weight: 500; color: var(--text-main); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${t.desc}">${t.desc.replace(/ - Parcela.*/i, '')}</span>
-                            <span style="color: var(--primary); font-size: 10px; font-weight: 600;">NuBank</span>
-                        </div>
-                        <div style="text-align: right; flex-shrink: 0;">
-                            <span style="background: rgba(142, 152, 168, 0.15); padding: 2px 6px; border-radius: 4px; font-size: 10px; margin-right: 6px;">${t.crP}/${t.parcels}</span>
-                            <span style="color: var(--warning); font-weight: 600;">${formatCurrency(t.val)}</span>
-                        </div>
-                     </div>`;
-              count++;
-            }
-          });
+        // 1. Bancos Parceladas Dinâmicas
+        if (window.faturaData && window.faturaData.cartoes) {
+          for(let b in window.faturaData.cartoes) {
+            let pArr = window.faturaData.cartoes[b].parcelas || [];
+            pArr.forEach(t => {
+              if (t.crP <= t.parcels) {
+                parcelasHtml += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: var(--glass-border); border-radius: 8px; border: 1px solid var(--glass-border); font-size: 12px; margin-bottom: 6px;">
+                          <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 65%;">
+                              <span style="font-weight: 500; color: var(--text-main); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${t.desc}">${t.desc.replace(/ - Parcela.*/i, '')}</span>
+                              <span style="color: var(--primary); font-size: 10px; font-weight: 600; text-transform: capitalize;">${b}</span>
+                          </div>
+                          <div style="text-align: right; flex-shrink: 0;">
+                              <span style="background: rgba(142, 152, 168, 0.15); padding: 2px 6px; border-radius: 4px; font-size: 10px; margin-right: 6px;">${t.crP}/${t.parcels}</span>
+                              <span style="color: var(--warning); font-weight: 600;">${formatCurrency(t.val)}</span>
+                          </div>
+                       </div>`;
+                count++;
+              }
+            });
+          }
         }
 
         // 2. SMPLS Manuais Parceladas
@@ -2775,8 +1864,12 @@
         parcelasCount.textContent = count + " item" + (count !== 1 ? "s" : "");
 
         const retElement = document.getElementById('dash-limite-retornar');
-        if (retElement && window.faturaData && window.faturaData.savedNubankParcels) {
-          let somaNextMonth = window.faturaData.savedNubankParcels.reduce((acc, p) => acc + ((p.crP < p.parcels) ? p.val : 0), 0);
+        if (retElement && window.faturaData && window.faturaData.cartoes) {
+          let somaNextMonth = 0;
+          for(let b in window.faturaData.cartoes) {
+             let pArr = window.faturaData.cartoes[b].parcelas || [];
+             somaNextMonth += pArr.reduce((acc, p) => acc + ((p.crP < p.parcels) ? p.val : 0), 0);
+          }
           retElement.innerText = formatCurrency(somaNextMonth);
         }
       }
@@ -2993,8 +2086,7 @@
         try { localStorage.setItem(DATA_KEY, JSON.stringify(appData)); } catch (e) { }
       }
     }
-
-    function init() {
+function init() {
       loadData();
       migrateV3();
       if (availableMonths.length === 0) {
@@ -3016,15 +2108,100 @@
       renderMonthList();
       renderDashboard(currentMonth);
       renderLancamentos(currentMonth);
+
+      window.hardReloadContas = () => {
+          loadData();
+          if (availableMonths.length > 0 && !availableMonths.includes(currentMonth)) {
+              currentMonth = availableMonths[0]; // refresh pointers
+          }
+          renderMonthList();
+          renderAll();
+      };
     }
 
     function saveData() {
       try {
         localStorage.setItem(DATA_KEY, JSON.stringify(appData));
         localStorage.setItem(RENDAS_KEY, JSON.stringify(appRendas));
+        if (window.smplsCloudSave) {
+           window.smplsCloudSave({ contas: appData, rendas: appRendas });
+        }
       } catch (e) { }
       renderAll();
     }
+
+    
+    // --- ONBOARDING LOGIC ---
+    const onboardingSuggestions = [
+      { name: "Aluguel ou financiamento", icon: "fa-house", cat: "Moradia" },
+      { name: "Condomínio", icon: "fa-building", cat: "Moradia" },
+      { name: "IPTU", icon: "fa-file-invoice", cat: "Moradia" },
+      { name: "Energia elétrica", icon: "fa-lightbulb", cat: "Moradia" },
+      { name: "Água e esgoto", icon: "fa-faucet-drip", cat: "Moradia" },
+      { name: "Gás", icon: "fa-fire-flame-simple", cat: "Moradia" },
+      { name: "Internet", icon: "fa-wifi", cat: "Telecom" },
+      { name: "Celular", icon: "fa-mobile-screen", cat: "Telecom" },
+      { name: "Streaming/assinaturas", icon: "fa-tv", cat: "Lazer" },
+      { name: "Seguro do carro", icon: "fa-shield-halved", cat: "Transporte" },
+      { name: "Plano de saúde", icon: "fa-heart-pulse", cat: "Saúde" },
+      { name: "Academia", icon: "fa-dumbbell", cat: "Saúde" },
+      { name: "Educação/Escola", icon: "fa-graduation-cap", cat: "Educação" },
+      { name: "Combustível", icon: "fa-gas-pump", cat: "Transporte" },
+      { name: "Poupança Reserva", icon: "fa-piggy-bank", cat: "Poupança" }
+    ];
+
+    window.showOnboarding = function showOnboarding() {
+      const grid = document.getElementById("onboarding-grid");
+      if (!grid) return;
+      grid.innerHTML = "";
+      onboardingSuggestions.forEach((sug, i) => {
+        const div = document.createElement("div");
+        div.className = "onboarding-pill selected"; // Default to selected
+        div.dataset.index = i;
+        div.innerHTML = `<i class="fa-solid ${sug.icon}"></i><span>${sug.name}</span>`;
+        div.onclick = () => div.classList.toggle("selected");
+        grid.appendChild(div);
+      });
+      const modal = document.getElementById("modal-onboarding");
+      if (modal) modal.classList.remove("hidden");
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+        if (window.shouldTriggerOnboarding) {
+            window.showOnboarding();
+        }
+        document.getElementById("btn-skip-onboarding").onclick = async () => {
+            document.getElementById("modal-onboarding").classList.add("hidden");
+            // AppData já é {} por padrão, não precisa fazer nada.
+            // Mas forçaremos o envio do Default caso tenha ficado preso.
+            window.hardReloadContas();
+        };
+
+        document.getElementById("btn-save-onboarding").onclick = async () => {
+            const selectedDivs = document.querySelectorAll(".onboarding-pill.selected");
+            const ts = new Date();
+            const m = ts.getFullYear().toString() + "-" + String(ts.getMonth() + 1).padStart(2, '0');
+            
+            if (!appData[m]) appData[m] = [];
+            
+            selectedDivs.forEach(div => {
+                const idx = parseInt(div.dataset.index);
+                const s = onboardingSuggestions[idx];
+                appData[m].push({
+                    id: Date.now() + Math.random(),
+                    name: `<i class="fa-solid ${s.icon}"></i> ${s.name}`,
+                    value: 0.0,
+                    ok: false,
+                    cat: s.cat
+                });
+            });
+            
+            document.getElementById("modal-onboarding").classList.add("hidden");
+            if (typeof saveData === 'function') saveData();
+            window.hardReloadContas();
+        };
+    });
+    // --- END ONBOARDING LOGIC ---
 
     function setupEventListeners() {
       const themeToggle = document.getElementById("theme-toggle");
@@ -3303,6 +2480,7 @@
         disableResize: true, // Fixed size, no resizing handles, as requested!
         resizable: { handles: 'se' } // Will be ignored by disableResize
       });
+      window.dashGrid = dashGrid;
 
       // Load saved 2D Free-Form layout
       const savedLayout = localStorage.getItem('SMPLS_GridStackLayout_v5');
@@ -3376,5 +2554,23 @@
       }
     });
   </script>
+
+  <!-- Onboarding Modal -->
+  <div id="modal-onboarding" class="modal hidden" style="backdrop-filter: blur(10px); z-index: 10000; background: rgba(0,0,0,0.8);">
+    <div class="modal-content">
+      <h2>Vamos configurar o seu primeiro mês?</h2>
+      <p class="subtitle">Selecione as contas que fazem parte da sua rotina mensal. Vamos adicioná-las zeradas (R$ 0,00) para você editar os valores depois.</p>
+      
+      <div class="onboarding-grid" id="onboarding-grid">
+        <!-- Renderizado pelo JS -->
+      </div>
+
+      <div class="actions">
+        <button class="action-btn outline-btn" id="btn-skip-onboarding">Começar Vazio</button>
+        <button class="action-btn primary-btn btn-glow" id="btn-save-onboarding">Adicionar Selecionadas</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
