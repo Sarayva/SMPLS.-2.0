@@ -413,138 +413,29 @@
         </div>
     </div>
 
-    <!-- Firebase SDK Integration -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    <!-- Local Auto-Redirect & Login Bypass -->
+    <script>
+        // Auto-redirect to dashboard since Firebase authentication is removed
+        window.location.href = 'index.html';
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyAPjjF6Dc71nmVwdTVBTPfwPudab0VpNJc",
-            authDomain: "smpls-48599.firebaseapp.com",
-            projectId: "smpls-48599",
-            storageBucket: "smpls-48599.firebasestorage.app",
-            messagingSenderId: "388806148095",
-            appId: "1:388806148095:web:bae32aace905298063b1ca"
-        };
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('login-form');
+            const googleLoginBtn = document.getElementById('google-login-btn');
 
-        const app = initializeApp(firebaseConfig);
-        
-        // App Check Integrado (Require Google reCAPTCHA v3 or Enterprise on the console)
-        import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js";
-        
-        if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-            self.FIREBASE_APPCHECK_DEBUG_TOKEN = '3b469af1-b203-4c07-b2f5-b3a6d96de5b8';
-        }
+            if (form) {
+                form.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    window.location.href = 'index.html';
+                });
+            }
 
-        initializeAppCheck(app, {
-             provider: new ReCaptchaV3Provider('6LeekJUtAAAAAFBDnbo2dOOlVAYdmlI1IId8WFNJ'),
-             isTokenAutoRefreshEnabled: true
-        });
-
-        const auth = getAuth(app);
-        const googleProvider = new GoogleAuthProvider();
-
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                window.location.href = 'index.html';
+            if (googleLoginBtn) {
+                googleLoginBtn.addEventListener('click', () => {
+                    window.location.href = 'index.html';
+                });
             }
         });
-
-        const form = document.getElementById('login-form');
-        const emailInput = document.getElementById('email');
-        const passwordInput = document.getElementById('password');
-        const submitBtn = document.getElementById('submit-btn');
-        const btnText = document.getElementById('btn-text');
-        const spinner = document.getElementById('spinner');
-        const errorAlert = document.getElementById('error-alert');
-        const errorText = document.getElementById('error-text');
-        const toggleModeBtn = document.getElementById('toggle-mode-btn');
-        const togglePrefix = document.getElementById('toggle-prefix');
-        const mainHeading = document.getElementById('main-heading');
-        const googleLoginBtn = document.getElementById('google-login-btn');
-
-        let isLoginMode = true;
-
-        toggleModeBtn.addEventListener('click', () => {
-            isLoginMode = !isLoginMode;
-            errorAlert.classList.remove('show');
-            if (isLoginMode) {
-                mainHeading.textContent = "Bem-vindo de volta";
-                btnText.textContent = "Entrar";
-                togglePrefix.textContent = "Não tem uma conta?";
-                toggleModeBtn.textContent = "Criar conta";
-            } else {
-                mainHeading.textContent = "Criar uma conta";
-                btnText.textContent = "Criar conta";
-                togglePrefix.textContent = "Já possui uma conta?";
-                toggleModeBtn.textContent = "Entrar";
-            }
-        });
-
-        const showError = (msg) => {
-            errorText.textContent = msg;
-            errorAlert.classList.add('show');
-        };
-
-        const setLoading = (loading) => {
-            submitBtn.disabled = loading;
-            if (loading) {
-                spinner.style.display = 'inline-block';
-            } else {
-                spinner.style.display = 'none';
-            }
-        };
-
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            errorAlert.classList.remove('show');
-            
-            const email = emailInput.value.trim();
-            const password = passwordInput.value.trim();
-
-            if (!email || !password) return;
-
-            setLoading(true);
-
-            try {
-                if (isLoginMode) {
-                    await signInWithEmailAndPassword(auth, email, password);
-                } else {
-                    // Bloqueio de e-mails temporários e atacantes bots de registro
-                    const tempMailDomains = ['tempmail.com', '10minutemail.com', 'guerrillamail.com', 'mailinator.com', 'yopmail.com', 'throwawaymail.com', 'temp-mail.org'];
-                    const emailDomain = email.split('@')[1];
-                    if (emailDomain && tempMailDomains.includes(emailDomain.toLowerCase())) {
-                        throw { forceGeneric: "E-mails temporários corporativamente bloqueados." };
-                    }
-                    await createUserWithEmailAndPassword(auth, email, password);
-                }
-            } catch (error) {
-                // Prevenção de Account Enumeration (Nunca detalhar dados para o cliente)
-                let errorMsg = "Ocorreu um erro no servidor.";
-                if (error.forceGeneric) {
-                    errorMsg = error.forceGeneric;
-                } else if (isLoginMode) {
-                    errorMsg = "E-mail ou senha incorretos."; // Estritamente genérico para Login!
-                } else {
-                    errorMsg = "Dados inválidos para criação. Verifique senha ou conflito."; // Genérico para SignUp
-                }
-
-                showError(errorMsg);
-                setLoading(false);
-            }
-        });
-
-        googleLoginBtn.addEventListener('click', async () => {
-            errorAlert.classList.remove('show');
-            try {
-                await signInWithPopup(auth, googleProvider);
-            } catch (error) {
-                let errorMsg = "Erro ao autenticar com Google.";
-                if (error.code !== 'auth/popup-closed-by-user') {
-                    showError(errorMsg);
-                }
-            }
-        });
+    </script>
 
         // ============================================
         // Dynamic Chart Widgets Logic
