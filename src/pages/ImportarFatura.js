@@ -5,9 +5,7 @@ import { pareceSerFaturaCsv, parseFaturaCsv } from '../parsers/faturaCsv.js';
 import { pareceSerExtratoCsv, parseExtratoCsv } from '../parsers/extratoCsv.js';
 import {
   buscarCategoriasCompras,
-  buscarCategoriasGlobais,
   categoriaResolvida,
-  combinarOverrides,
   definirCategoriaCompra,
 } from '../services/categoriasComprasService.js';
 import { PADRAO_CARTAO, adicionarCategoria, buscarCategorias, garantirCategoriasPadrao } from '../services/categoriasService.js';
@@ -940,8 +938,7 @@ onAuthChange(async (user) => {
   atualizarPerfilSidebar(user.displayName);
   await garantirCategoriasPadrao(uid);
   categoriasCartao = await buscarCategorias(uid, 'cartao');
-  const [overridesPessoais, overridesGlobais] = await Promise.all([buscarCategoriasCompras(uid), buscarCategoriasGlobais()]);
-  overridesCompras = combinarOverrides(overridesGlobais, overridesPessoais);
+  overridesCompras = await buscarCategoriasCompras(uid);
   contasFixas = await buscarContas(uid);
   vinculosContas = await buscarVinculos(uid);
   nomesTitulares = await listarNomesTitulares(uid);

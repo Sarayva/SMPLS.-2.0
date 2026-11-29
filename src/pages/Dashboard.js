@@ -11,10 +11,8 @@ import {
 } from '../services/categoriasService.js';
 import {
   chaveCompra,
-  combinarOverrides,
   definirCategoriaCompra,
   ouvirCategoriasCompras,
-  ouvirCategoriasGlobais,
 } from '../services/categoriasComprasService.js';
 import { mesAtualISO, ouvirContas, salvarConta } from '../services/contasService.js';
 import {
@@ -54,7 +52,6 @@ let rendas = [];
 let categoriasContas = [];
 let categoriasCartao = [];
 let overridesPessoais = {};
-let overridesGlobais = {};
 let overridesCompras = {};
 let mesSelecionado = mesAtualISO();
 const estadoDonuts = {};
@@ -599,14 +596,9 @@ onAuthChange(async (user) => {
   });
   ouvirCategoriasCompras(uid, (novosOverrides) => {
     overridesPessoais = novosOverrides;
-    overridesCompras = combinarOverrides(overridesGlobais, overridesPessoais);
+    overridesCompras = novosOverrides;
     categoriasComprasCarregadas = true;
     tentarBackfillCategorias();
-    renderizar();
-  });
-  ouvirCategoriasGlobais((novosOverrides) => {
-    overridesGlobais = novosOverrides;
-    overridesCompras = combinarOverrides(overridesGlobais, overridesPessoais);
     renderizar();
   });
 });

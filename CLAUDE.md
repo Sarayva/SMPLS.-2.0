@@ -38,7 +38,8 @@ As telas separadas `resumo.html` e `analises.html` foram removidas e o conteúdo
 - Transferências entre pessoas da família são reconhecidas para não contarem como gasto (`titularesService.js`, `familiaService.js`).
 - Assinaturas da fatura podem virar contas fixas (`contasCartaoService.js`).
 - Novas coleções em `users/{uid}`: `categoriasCompras`, `categoriasIgnoradas`, `extratos`, `titulares`, `vinculosContas` e o documento `config/familia`.
-- Coleção global `categoriasGlobaisCompras`: qualquer usuário autenticado pode ler e escrever (`firestore.rules`). A categoria pessoal tem prioridade sobre a global.
+- Coleção global `categoriasGlobaisCompras`: **desativada por segurança** em 2026-11-23. O app não lê nem grava nela e `firestore.rules` bloqueia todo acesso. Categorias de compra ficam só em `users/{uid}/categoriasCompras`. Não compartilhar descrições de compras ou Pix entre usuários.
+- `escapeHTML` escapa também aspas, porque é usado dentro de atributos HTML.
 
 ---
 

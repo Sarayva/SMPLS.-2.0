@@ -2,10 +2,8 @@ import { atualizarPerfilSidebar, ligarSidebar, sidebarHTML } from '../components
 import { onAuthChange } from '../firebase/auth.js';
 import {
   categoriaResolvida,
-  combinarOverrides,
   definirCategoriaCompra,
   ouvirCategoriasCompras,
-  ouvirCategoriasGlobais,
 } from '../services/categoriasComprasService.js';
 import { PADRAO_CARTAO, adicionarCategoria, buscarCategorias, garantirCategoriasPadrao } from '../services/categoriasService.js';
 import { mesAtualISO } from '../services/contasService.js';
@@ -28,8 +26,6 @@ let pararDeOuvir = null;
 let categoriasCartao = [];
 let parcelamentosAtuais = [];
 let faturasAtuais = [];
-let overridesPessoais = {};
-let overridesGlobais = {};
 let overridesCompras = {};
 
 const app = document.getElementById('app');
@@ -404,13 +400,7 @@ onAuthChange(async (user) => {
   });
 
   ouvirCategoriasCompras(uid, (novosOverrides) => {
-    overridesPessoais = novosOverrides;
-    overridesCompras = combinarOverrides(overridesGlobais, overridesPessoais);
-    renderizar(parcelamentosAtuais);
-  });
-  ouvirCategoriasGlobais((novosOverrides) => {
-    overridesGlobais = novosOverrides;
-    overridesCompras = combinarOverrides(overridesGlobais, overridesPessoais);
+    overridesCompras = novosOverrides;
     renderizar(parcelamentosAtuais);
   });
 });
