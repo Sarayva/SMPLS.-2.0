@@ -118,9 +118,7 @@ body {
   width: 260px;
   max-height: 340px;
   overflow-y: auto;
-  background: var(--bg-card);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--bg-card-solido);
   border: 1px solid var(--border-color);
   border-radius: 10px;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
