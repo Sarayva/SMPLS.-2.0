@@ -10,5 +10,6 @@ export {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 export { db } from './config.js';

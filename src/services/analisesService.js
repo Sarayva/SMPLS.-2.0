@@ -7,6 +7,7 @@ import {
   valorContaCartaoNoMes,
   valorEsperado,
 } from './contasService.js';
+import { parcelasDoMes } from './parcelasMesService.js';
 import { transacaoCasaComPalavraChave } from './contasCartaoService.js';
 import { pareceSerAMesmaPessoa } from './titularesService.js';
 
@@ -37,15 +38,28 @@ export function mesesDoAno(ano) {
   return meses;
 }
 
-export function anosComDados(contas, faturas) {
-  const anos = new Set([new Date().getFullYear()]);
-  for (const fatura of faturas) {
-    if (fatura.competencia) anos.add(Number(fatura.competencia.slice(0, 4)));
+// Do primeiro ao último ano com algo pra ver, sem buracos: sempre com o ano
+// que vem, e até o fim da última conta ou parcela.
+export function anosComDados(contas, faturas = [], parcelamentos = []) {
+  const anoAtual = new Date().getFullYear();
+  const anos = [anoAtual, anoAtual + 1];
+  const incluir = (mes) => {
+    const ano = Number((mes || '').slice(0, 4));
+    if (ano > 2000 && ano <= anoAtual + 50) anos.push(ano);
+  };
+  for (const f of faturas) {
+    incluir(f.competencia);
+    incluir(f.vencimento);
   }
-  for (const conta of contas) {
-    for (const mes of Object.keys(conta.pagamentos || {})) anos.add(Number(mes.slice(0, 4)));
+  for (const c of contas) {
+    incluir(c.mesInicio);
+    incluir(c.mesFim);
+    Object.keys(c.pagamentos || {}).forEach(incluir);
   }
-  return Array.from(anos).sort((a, b) => b - a);
+  for (const p of parcelamentos) incluir(p.mesQuitacaoEstimado);
+
+  const primeiro = Math.min(...anos);
+  return Array.from({ length: Math.max(...anos) - primeiro + 1 }, (_, i) => primeiro + i);
 }
 
 // Se é Pix/transferência pra alguém que já conhecemos como membro da
@@ -76,7 +90,7 @@ function lancamentosComoDespesa(extratos, mes, nomesFamilia) {
     );
 }
 
-export function calcularGastosPorMeses(contas, faturas, extratos, nomesFamilia, meses, overridesCompras = {}) {
+export function calcularGastosPorMeses(contas, faturas, extratos, nomesFamilia, meses, overridesCompras = {}, parcelamentos = []) {
   const porMes = {};
 
   for (const mes of meses) {
@@ -114,6 +128,10 @@ export function calcularGastosPorMeses(contas, faturas, extratos, nomesFamilia, 
       somar(categoriaResolvida(overridesCompras, lancamento.contraparte, lancamento.categoria), lancamento.valor);
     }
 
+    for (const p of parcelasDoMes(parcelamentos, faturas, mes).filter((p) => p.prevista)) {
+      somar(categoriaResolvida(overridesCompras, p.descricao, p.categoria), p.valor);
+    }
+
     porMes[mes] = { total, categorias };
   }
 
@@ -124,7 +142,7 @@ export function calcularGastosPorMes(contas, faturas, extratos, nomesFamilia, qt
   return calcularGastosPorMeses(contas, faturas, extratos, nomesFamilia, mesesRecentes(qtdMeses), overridesCompras);
 }
 
-export function itensDasCategorias(contas, faturas, extratos, nomesFamilia, categorias, meses, overridesCompras = {}) {
+export function itensDasCategorias(contas, faturas, extratos, nomesFamilia, categorias, meses, overridesCompras = {}, parcelamentos = []) {
   const itens = [];
 
   for (const mes of meses) {
@@ -171,6 +189,20 @@ export function itensDasCategorias(contas, faturas, extratos, nomesFamilia, cate
           });
         });
       }
+    }
+
+    for (const p of parcelasDoMes(parcelamentos, faturas, mes).filter((p) => p.prevista)) {
+      const categoria = categoriaResolvida(overridesCompras, p.descricao, p.categoria);
+      if (!p.valor || !categorias.includes(categoria)) continue;
+      itens.push({
+        tipo: 'transacao',
+        descricaoOriginal: p.descricao,
+        origem: 'Cartão (previsto)',
+        nome: `${p.descricao} ${p.numero}/${p.total}`,
+        categoria,
+        valor: p.valor,
+        mes,
+      });
     }
 
     lancamentosComoDespesa(extratos, mes, nomesFamilia).forEach((lancamento) => {

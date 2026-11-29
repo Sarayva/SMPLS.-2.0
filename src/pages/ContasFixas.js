@@ -1,24 +1,34 @@
 import { abrirModalConta } from '../components/ContaModal.js';
 import { atualizarPerfilSidebar, ligarSidebar, sidebarHTML } from '../components/Sidebar.js';
 import { onAuthChange } from '../firebase/auth.js';
+import { anosComDados } from '../services/analisesService.js';
 import { PADRAO_CONTAS, adicionarCategoria, buscarCategorias, garantirCategoriasPadrao } from '../services/categoriasService.js';
 import {
+  contaEncerrada,
   contaVigenteNoMes,
   definirValorMensal,
   desmarcarPago,
+  ehContaCartao,
   encontrarContasDuplicadas,
   marcarPago,
   mesAtualISO,
   mesclarContasDuplicadas,
   ouvirContas,
+  parcelaDaConta,
   salvarConta,
   statusConta,
   valorEsperado,
 } from '../services/contasService.js';
+import { formatarMes } from '../services/mesUtil.js';
 import { escapeHTML } from '../services/securityService.js';
 import { initTheme } from '../services/themeService.js';
 
 initTheme();
+
+const NOMES_MESES = [
+  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+];
 
 let uid = null;
 let contas = [];
@@ -46,7 +56,8 @@ app.innerHTML = `
 
     <div class="month-nav">
       <button id="mes-anterior" class="icon-btn" type="button">&#8592;</button>
-      <input type="month" id="mes-input">
+      <select id="mes-input" aria-label="Mês"></select>
+      <select id="ano-input" aria-label="Ano"></select>
       <button id="mes-proximo" class="icon-btn" type="button">&#8594;</button>
     </div>
 
@@ -120,7 +131,7 @@ function renderAvisoDuplicatas() {
 
   document.getElementById('btn-corrigir-contas-duplicadas').onclick = async () => {
     const nomes = duplicatas.map((grupo) => `"${grupo[0].nome}"`).join(', ');
-    if (!confirm(`Vou juntar essas contas em uma linha só, mantendo o histórico de pagamentos de todas elas: ${nomes}. Confirma?`)) return;
+    if (!confirm(`Do mês atual em diante, essas contas viram uma só: ${nomes}. Os meses anteriores não mudam. Confirma?`)) return;
 
     const botao = document.getElementById('btn-corrigir-contas-duplicadas');
     botao.disabled = true;
@@ -156,8 +167,12 @@ function renderAcoesUniao() {
   if (podeUnir) {
     document.getElementById('btn-confirmar-uniao').onclick = async () => {
       const grupo = contas.filter((c) => selecionadasParaUniao.has(c.id));
+      if (grupo.some((c) => ehContaCartao(c) || contaEncerrada(c))) {
+        alert('Contas do cartão ou já encerradas não podem ser unidas.');
+        return;
+      }
       const nomes = grupo.map((c) => `"${c.nome}"`).join(', ');
-      if (!confirm(`Vou juntar essas contas em uma linha só, mantendo o histórico de pagamentos de todas elas: ${nomes}. Confirma?`)) return;
+      if (!confirm(`Do mês atual em diante, essas contas viram uma só: ${nomes}. Os meses anteriores não mudam. Confirma?`)) return;
 
       const botao = document.getElementById('btn-confirmar-uniao');
       botao.disabled = true;
@@ -171,6 +186,7 @@ function renderAcoesUniao() {
 }
 
 function renderizar() {
+  atualizarSeletores();
   renderAvisoDuplicatas();
   renderAcoesUniao();
   const contasAtivas = contas.filter((c) => contaVigenteNoMes(c, mesSelecionado));
@@ -215,7 +231,7 @@ function renderizar() {
   const listaEl = document.getElementById('lista-contas');
 
   if (contasAtivas.length === 0) {
-    listaEl.innerHTML = '<p class="vazio">Nenhuma conta cadastrada ainda. Clique em "+ Nova conta" para começar.</p>';
+    listaEl.innerHTML = '<p class="vazio">Nenhuma conta neste mês. Clique em "+ Nova conta" para começar.</p>';
     return;
   }
 
@@ -248,7 +264,8 @@ function renderConta(conta) {
   const texto = { pago: 'Pago', pendente: 'Pendente', atrasado: 'Atrasado', cartao: 'No cartão' }[status];
   const valorDoMes = valorEsperado(conta, mesSelecionado);
   // O valor de uma conta do cartão vem da fatura importada — não se edita aqui.
-  const valorEditavel = status !== 'pago' && status !== 'cartao' && valorDoMes != null;
+  // Mês fechado não muda de valor; só dá pra registrar o pagamento.
+  const valorEditavel = mesSelecionado >= mesAtualISO() && status !== 'pago' && status !== 'cartao' && valorDoMes != null;
 
   let valorTexto;
   if (status === 'pago') {
@@ -262,6 +279,13 @@ function renderConta(conta) {
   const valorHTML = valorEditavel
     ? `<span class="conta-valor conta-valor-editavel" data-valor-conta-id="${conta.id}" title="Clique para editar">${valorTexto}</span>`
     : `<span class="conta-valor">${valorTexto}</span>`;
+
+  const parcela = parcelaDaConta(conta, mesSelecionado);
+  const detalhePeriodo = parcela
+    ? `Parcela ${parcela.numero} de ${parcela.total} · `
+    : conta.mesFim
+      ? `Até ${formatarMes(conta.mesFim)} · `
+      : '';
 
   const checkboxUniao = modoUniao
     ? `<input type="checkbox" class="conta-uniao-check" data-uniao-id="${conta.id}" ${selecionadasParaUniao.has(conta.id) ? 'checked' : ''}>`
@@ -280,7 +304,7 @@ function renderConta(conta) {
       <div class="conta-info" data-edit-id="${conta.id}">
         <div class="conta-nome">${escapeHTML(conta.nome)}</div>
         <div class="conta-detalhe">
-          ${status === 'cartao' ? `Cobrada na fatura (vence dia ${conta.diaVencimento})` : `Vence dia ${conta.diaVencimento}`} ·
+          ${status === 'cartao' ? `Cobrada na fatura (vence dia ${conta.diaVencimento})` : `Vence dia ${conta.diaVencimento}`} · ${detalhePeriodo}
           <button class="badge badge-categoria-conta" data-categoria-conta-id="${conta.id}" title="Clique para mudar a categoria">${escapeHTML(conta.categoria)}</button>
         </div>
       </div>
@@ -398,15 +422,28 @@ function mudarMes(delta) {
   const [ano, mes] = mesSelecionado.split('-').map(Number);
   const data = new Date(ano, mes - 1 + delta, 1);
   mesSelecionado = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}`;
-  document.getElementById('mes-input').value = mesSelecionado;
   renderizar();
 }
 
-document.getElementById('mes-input').value = mesSelecionado;
-document.getElementById('mes-input').addEventListener('change', (e) => {
-  mesSelecionado = e.target.value;
-  renderizar();
+function atualizarSeletores() {
+  const [ano, mes] = mesSelecionado.split('-');
+  const anos = [...new Set([...anosComDados(contas), Number(ano)])].sort((a, b) => a - b);
+  document.getElementById('mes-input').innerHTML = NOMES_MESES.map((nome, i) => {
+    const valor = String(i + 1).padStart(2, '0');
+    return `<option value="${valor}" ${valor === mes ? 'selected' : ''}>${nome}</option>`;
+  }).join('');
+  document.getElementById('ano-input').innerHTML = anos
+    .map((a) => `<option value="${a}" ${a === Number(ano) ? 'selected' : ''}>${a}</option>`)
+    .join('');
+}
+
+['mes-input', 'ano-input'].forEach((id) => {
+  document.getElementById(id).onchange = () => {
+    mesSelecionado = `${document.getElementById('ano-input').value}-${document.getElementById('mes-input').value}`;
+    renderizar();
+  };
 });
+atualizarSeletores();
 document.getElementById('mes-anterior').onclick = () => mudarMes(-1);
 document.getElementById('mes-proximo').onclick = () => mudarMes(1);
 
@@ -455,8 +492,9 @@ document.getElementById('lista-contas').addEventListener('click', async (e) => {
     const conta = contas.find((c) => c.id === check.dataset.id);
     const status = statusConta(conta, mesSelecionado);
     if (status === 'pago') {
+      if (mesSelecionado < mesAtualISO() && !confirm(`${formatarMes(mesSelecionado)} já está fechado. Desmarcar mesmo assim o pagamento de "${conta.nome}"?`)) return;
       await desmarcarPago(uid, conta.id, mesSelecionado);
-    } else if (conta.valor == null) {
+    } else if (valorEsperado(conta, mesSelecionado) == null) {
       const digitado = prompt(`Qual foi o valor de "${conta.nome}" neste mês?`);
       if (digitado === null) return;
       const valor = Number(digitado.replace(',', '.'));

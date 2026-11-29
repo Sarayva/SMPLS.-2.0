@@ -9,7 +9,11 @@ import {
   query,
   setDoc,
   updateDoc,
+  writeBatch,
 } from '../firebase/firestore.js';
+import { diferencaMeses, mesAtualISO, somarMeses } from './mesUtil.js';
+
+export { mesAtualISO };
 
 function contasRef(uid) {
   return collection(db, 'users', uid, 'contasFixas');
@@ -46,8 +50,29 @@ export async function salvarConta(uid, dados, contaId) {
   return ref.id;
 }
 
-export async function excluirConta(uid, contaId) {
-  await deleteDoc(contaRef(uid, contaId));
+// Meses anteriores ao atual são fechados: uma conta que já existiu em algum
+// deles não pode ser apagada, só encerrada.
+export function temMesFechado(conta) {
+  const atual = mesAtualISO();
+  return !conta.mesInicio || conta.mesInicio < atual || Object.keys(conta.pagamentos || {}).some((mes) => mes < atual);
+}
+
+export function contaEncerrada(conta) {
+  return Boolean(conta.mesFim && conta.mesFim < mesAtualISO());
+}
+
+export async function excluirConta(uid, conta) {
+  if (temMesFechado(conta)) throw new Error('Conta com meses fechados não pode ser excluída.');
+  await deleteDoc(contaRef(uid, conta.id));
+}
+
+// Para de valer a partir do mês atual (ou do próximo, se o atual já foi
+// pago). Nunca mexe nos meses anteriores.
+export async function encerrarConta(uid, conta) {
+  if (contaEncerrada(conta)) return;
+  const atual = mesAtualISO();
+  const mesFim = conta.pagamentos?.[atual]?.pago ? atual : somarMeses(atual, -1);
+  await updateDoc(contaRef(uid, conta.id), { mesFim });
 }
 
 export async function marcarPago(uid, contaId, mes, valorPago) {
@@ -72,7 +97,56 @@ export async function desmarcarPago(uid, contaId, mes) {
 // outubro não vazar pra novembro nem pra nenhum outro mês.
 export function valorEsperado(conta, mes) {
   const ajuste = conta.valoresMensais?.[mes];
-  return ajuste != null ? ajuste : conta.valor ?? null;
+  return ajuste != null ? ajuste : valorBase(conta, mes);
+}
+
+// Valor da conta sem o ajuste avulso do mês. "valoresDesde" guarda cada
+// mudança de valor com o mês em que passou a valer ({ '2027-01': 150 });
+// antes da primeira, vale o valor original, que nunca é sobrescrito.
+// null numa mudança = valor variável, a definir a cada mês.
+export function valorBase(conta, mes) {
+  const desde = Object.keys(conta.valoresDesde || {})
+    .filter((m) => m <= mes)
+    .sort()
+    .pop();
+  return (desde ? conta.valoresDesde[desde] : conta.valor) ?? null;
+}
+
+export function valoresDesdeComMudanca(conta, valor, aPartirDe) {
+  if (aPartirDe < mesAtualISO()) throw new Error('O valor de um mês fechado não pode mudar.');
+  const anteriores = Object.entries(conta.valoresDesde || {}).filter(([mes]) => mes < aPartirDe);
+  return { ...Object.fromEntries(anteriores), [aPartirDe]: valor };
+}
+
+// Qual parcela cai no mês, em contas com número de parcelas definido.
+export function parcelaDaConta(conta, mes) {
+  if (!conta.totalParcelas || !conta.mesInicio) return null;
+  const numero = diferencaMeses(conta.mesInicio, mes) + 1;
+  return numero >= 1 && numero <= conta.totalParcelas ? { numero, total: conta.totalParcelas } : null;
+}
+
+// Início e fim escolhidos no formulário: devolve o erro a mostrar, ou null.
+export function erroDeVigencia(conta, mesInicio, mesFim) {
+  const atual = mesAtualISO();
+  const formato = /^\d{4}-(0[1-9]|1[0-2])$/;
+  if (mesInicio && !formato.test(mesInicio)) return 'Mês de início inválido.';
+  if (mesFim && !formato.test(mesFim)) return 'Mês final inválido.';
+
+  const inicioAntigo = conta?.mesInicio || null;
+  if (!conta && !mesInicio) return 'Escolha o mês de início.';
+  if (!conta && mesInicio < atual) return 'Uma conta nova não pode começar em um mês já fechado.';
+  if (inicioAntigo && mesInicio !== inicioAntigo) {
+    if (inicioAntigo < atual) return 'O início já está em um mês fechado e não pode mudar.';
+    if (!mesInicio || mesInicio < atual) return 'O início não pode ir para um mês já fechado.';
+  }
+
+  const fimAntigo = conta?.mesFim || null;
+  if ((mesFim || null) !== fimAntigo) {
+    if (conta && contaEncerrada(conta)) return 'Esta conta já foi encerrada; cadastre uma nova.';
+    if (mesFim && mesFim < somarMeses(atual, -1)) return 'O fim não pode cair em um mês já fechado.';
+  }
+  if (mesInicio && mesFim && mesFim < mesInicio) return 'O fim precisa ser depois do início.';
+  return null;
 }
 
 export async function definirValorMensal(uid, contaId, mes, valor) {
@@ -117,54 +191,86 @@ function normalizarNomeConta(nome) {
 // nunca mescla sozinho.
 export function encontrarContasDuplicadas(contas) {
   const grupos = {};
-  for (const c of contas.filter((c) => c.ativa !== false)) {
+  for (const c of contas.filter((c) => c.ativa !== false && !ehContaCartao(c) && !contaEncerrada(c))) {
     const chave = normalizarNomeConta(c.nome);
     (grupos[chave] ??= []).push(c);
   }
   return Object.values(grupos).filter((grupo) => grupo.length > 1);
 }
 
-export async function mesclarContasDuplicadas(uid, grupo) {
-  // A conta com mais meses de histórico registrados é a mais "completa" —
-  // vira a base; o histórico das outras entra por cima só onde a base ainda
-  // não tem nada, nunca sobrescrevendo um pagamento já registrado nela.
-  const ordenadas = [...grupo].sort((a, b) => Object.keys(b.pagamentos || {}).length - Object.keys(a.pagamentos || {}).length);
-  const [vencedora, ...outras] = ordenadas;
+// Une do mês atual em diante, sem tocar no passado: a conta base continua, e
+// as outras são encerradas no mês anterior (ficam no histórico), ou apagadas
+// se só existiam do mês atual pra frente.
+export function planejarUniao(grupo) {
+  const atual = mesAtualISO();
+  const [base, ...outras] = [...grupo].sort(
+    (a, b) => Object.keys(b.pagamentos || {}).length - Object.keys(a.pagamentos || {}).length
+  );
 
-  const pagamentos = { ...(vencedora.pagamentos || {}) };
-  const valoresMensais = { ...(vencedora.valoresMensais || {}) };
+  const pagamentos = { ...(base.pagamentos || {}) };
+  const valoresMensais = { ...(base.valoresMensais || {}) };
   for (const outra of outras) {
     for (const [mes, pagamento] of Object.entries(outra.pagamentos || {})) {
-      if (!pagamentos[mes]) pagamentos[mes] = pagamento;
+      if (mes >= atual && !pagamentos[mes]) pagamentos[mes] = pagamento;
     }
     for (const [mes, valor] of Object.entries(outra.valoresMensais || {})) {
-      if (valoresMensais[mes] == null) valoresMensais[mes] = valor;
+      if (mes >= atual && valoresMensais[mes] == null) valoresMensais[mes] = valor;
     }
   }
 
-  await updateDoc(contaRef(uid, vencedora.id), {
-    valor: vencedora.valor ?? outras.find((o) => o.valor != null)?.valor ?? null,
-    diaVencimento: vencedora.diaVencimento ?? outras.find((o) => o.diaVencimento != null)?.diaVencimento ?? null,
-    pagamentos,
-    valoresMensais,
-  });
-
-  for (const outra of outras) {
-    await deleteDoc(contaRef(uid, outra.id));
+  const camposBase = { pagamentos, valoresMensais };
+  if (valorBase(base, atual) == null) {
+    const comValor = outras.find((o) => valorBase(o, atual) != null);
+    if (comValor) camposBase.valoresDesde = valoresDesdeComMudanca(base, valorBase(comValor, atual), atual);
   }
+  if (base.diaVencimento == null) {
+    camposBase.diaVencimento = outras.find((o) => o.diaVencimento != null)?.diaVencimento ?? null;
+  }
+  if (base.mesInicio && base.mesInicio > atual) {
+    camposBase.mesInicio = grupo.map((c) => (!c.mesInicio || c.mesInicio < atual ? atual : c.mesInicio)).sort()[0];
+  }
+  const fins = grupo.map((c) => c.mesFim || null);
+  camposBase.mesFim = fins.includes(null) ? null : fins.sort().pop();
+  if (camposBase.mesFim !== (base.mesFim || null) || camposBase.mesInicio) camposBase.totalParcelas = null;
+
+  return {
+    base,
+    camposBase,
+    encerrar: outras
+      .filter((o) => temMesFechado(o))
+      .map((o) => ({
+        conta: o,
+        campos: {
+          mesFim: somarMeses(atual, -1),
+          pagamentos: Object.fromEntries(Object.entries(o.pagamentos || {}).filter(([mes]) => mes < atual)),
+        },
+      })),
+    apagar: outras.filter((o) => !temMesFechado(o)),
+  };
 }
 
-export function mesAtualISO() {
-  const hoje = new Date();
-  return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+export async function mesclarContasDuplicadas(uid, grupo) {
+  if (grupo.some((c) => ehContaCartao(c) || contaEncerrada(c))) {
+    throw new Error('Contas do cartão ou já encerradas não podem ser unidas.');
+  }
+  const { base, camposBase, encerrar, apagar } = planejarUniao(grupo);
+  // Tudo ou nada: uma falha no meio não pode deixar as contas pela metade.
+  const lote = writeBatch(db);
+  lote.update(contaRef(uid, base.id), camposBase);
+  for (const { conta, campos } of encerrar) lote.update(contaRef(uid, conta.id), campos);
+  for (const conta of apagar) lote.delete(contaRef(uid, conta.id));
+  await lote.commit();
 }
 
 // Contas que vêm da fatura do cartão (assinaturas: Spotify, Wellhub...)
 // têm começo e fim — só valem entre o mês da fatura em que foram marcadas
 // e o mês em que foram encerradas. Contas comuns não têm nenhum dos dois e
-// continuam valendo em todos os meses, como sempre.
+// continuam valendo em todos os meses, como sempre. Um mês com pagamento
+// registrado sempre aparece, mesmo fora do período: definir o início ou o
+// fim depois nunca esconde algo que já foi pago.
 export function contaVigenteNoMes(conta, mes) {
   if (conta.ativa === false) return false;
+  if (conta.pagamentos?.[mes]?.pago) return true;
   if (conta.mesInicio && mes < conta.mesInicio) return false;
   if (conta.mesFim && mes > conta.mesFim) return false;
   return true;

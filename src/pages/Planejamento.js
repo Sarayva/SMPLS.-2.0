@@ -1,6 +1,6 @@
 import { atualizarPerfilSidebar, ligarSidebar, sidebarHTML } from '../components/Sidebar.js';
 import { onAuthChange } from '../firebase/auth.js';
-import { calcularMedianaGastoAvista } from '../services/analisesService.js';
+import { anosComDados, calcularMedianaGastoAvista, mesesDoAno } from '../services/analisesService.js';
 import {
   contaVigenteNoMes,
   ehContaCartao,
@@ -29,6 +29,7 @@ let contas = [];
 let parcelamentos = [];
 let rendas = [];
 let faturas = [];
+let periodo = 'proximos';
 
 const app = document.getElementById('app');
 
@@ -46,6 +47,10 @@ app.innerHTML = `
         Isso mostra contas fixas e parcelas já compromissadas (certas), mais uma estimativa de gastos variáveis no cartão baseada no seu histórico de faturas. Como a estimativa é uma média, o valor real de cada mês pode ficar acima ou abaixo dela.
       </div>
 
+      <label class="planejamento-periodo">Período
+        <select id="planejamento-periodo"></select>
+      </label>
+
       <div id="planejamento-corpo">
         <p class="vazio">Carregando...</p>
       </div>
@@ -54,6 +59,21 @@ app.innerHTML = `
 `;
 
 ligarSidebar();
+
+const seletorPeriodo = document.getElementById('planejamento-periodo');
+seletorPeriodo.onchange = () => {
+  periodo = seletorPeriodo.value;
+  renderizar();
+};
+
+function atualizarPeriodos() {
+  const anoAtual = Number(mesAtualISO().slice(0, 4));
+  const anos = anosComDados(contas, faturas, parcelamentos).filter((ano) => ano >= anoAtual);
+  if (periodo !== 'proximos' && !anos.includes(Number(periodo))) periodo = 'proximos';
+  seletorPeriodo.innerHTML =
+    `<option value="proximos">Próximos ${QTD_MESES} meses</option>` + anos.map((a) => `<option value="${a}">${a}</option>`).join('');
+  seletorPeriodo.value = periodo;
+}
 
 function formatarMoeda(valor) {
   return (valor ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -138,7 +158,9 @@ function calcularProjecao(mes, medianaGastoAvista) {
 
 function renderizar() {
   const corpo = document.getElementById('planejamento-corpo');
-  const meses = proximosMeses(QTD_MESES);
+  atualizarPeriodos();
+  const meses =
+    periodo === 'proximos' ? proximosMeses(QTD_MESES) : mesesDoAno(Number(periodo)).filter((m) => m >= mesAtualISO());
   const medianaGastoAvista = calcularMedianaGastoAvista(faturas, contas);
   const projecoes = meses.map((mes) => ({ mes, ...calcularProjecao(mes, medianaGastoAvista) }));
 

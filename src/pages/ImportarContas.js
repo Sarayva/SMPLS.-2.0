@@ -2,7 +2,16 @@ import { atualizarPerfilSidebar, ligarSidebar, sidebarHTML } from '../components
 import { onAuthChange } from '../firebase/auth.js';
 import { parseContasCsv } from '../parsers/contasCsv.js';
 import { PADRAO_CONTAS, adicionarCategoria, buscarCategorias, garantirCategoriasPadrao } from '../services/categoriasService.js';
-import { buscarContas, importarHistoricoPagamentos, salvarConta } from '../services/contasService.js';
+import {
+  buscarContas,
+  contaEncerrada,
+  ehContaCartao,
+  importarHistoricoPagamentos,
+  mesAtualISO,
+  salvarConta,
+  valorBase,
+  valoresDesdeComMudanca,
+} from '../services/contasService.js';
 import { icones } from '../services/icones.js';
 import { escapeHTML } from '../services/securityService.js';
 import { initTheme } from '../services/themeService.js';
@@ -17,6 +26,13 @@ let dadosProntos = false;
 
 function normalizarNome(nome) {
   return nome.trim().toLowerCase();
+}
+
+// Conta encerrada ou do cartão nunca é atualizada pela planilha.
+function acharExistente(nome) {
+  return contasExistentes.find(
+    (e) => normalizarNome(e.nome) === normalizarNome(nome) && e.ativa !== false && !ehContaCartao(e) && !contaEncerrada(e)
+  );
 }
 
 function formatarMesCurto(mesISO) {
@@ -111,7 +127,7 @@ function renderPreview() {
         avisos.push(`não reconheci ${c.mesesNaoIdentificados} coluna(s) de mês — esses valores não vão virar histórico, só contam pro valor mais recente`);
       }
 
-      const existente = contasExistentes.find((e) => normalizarNome(e.nome) === normalizarNome(c.nome));
+      const existente = acharExistente(c.nome);
       const tagVinculo = existente
         ? `<span class="conta-import-tag conta-import-tag-atualiza">Atualiza "${escapeHTML(existente.nome)}"</span>`
         : `<span class="conta-import-tag conta-import-tag-nova">Nova conta</span>`;
@@ -199,6 +215,15 @@ async function confirmarImportacao() {
     return;
   }
 
+  const mesAtual = mesAtualISO();
+  const comHistorico = selecionadas.filter((c) => c.historico.some((h) => h.mesISO && h.mesISO < mesAtual));
+  const importarHistorico =
+    comHistorico.length > 0 &&
+    confirm(
+      `A planilha tem pagamentos de meses já fechados para: ${comHistorico.map((c) => c.nome).join(', ')}.\n\n` +
+        'OK: preencher esses meses (o que já está pago não muda).\nCancelar: importar só do mês atual em diante, sem tocar no passado.'
+    );
+
   const botao = document.getElementById('btn-confirmar');
   botao.disabled = true;
   botao.textContent = 'Importando...';
@@ -211,20 +236,19 @@ async function confirmarImportacao() {
     }
 
     for (const conta of selecionadas) {
-      const existente = contasExistentes.find((e) => normalizarNome(e.nome) === normalizarNome(conta.nome));
-      const contaId = await salvarConta(
-        uid,
-        {
-          nome: conta.nome,
-          categoria: conta.categoria,
-          valorVariavel: false,
-          valor: conta.valor,
-          diaVencimento: conta.diaVencimento,
-          observacoes: existente?.observacoes ?? '',
-        },
-        existente?.id
-      );
-      if (conta.historico.length) {
+      const existente = acharExistente(conta.nome);
+      const dados = { nome: conta.nome, categoria: conta.categoria, diaVencimento: conta.diaVencimento };
+      if (existente) {
+        // Valor novo só vale do mês atual em diante.
+        if (valorBase(existente, mesAtual) !== conta.valor) {
+          dados.valoresDesde = valoresDesdeComMudanca(existente, conta.valor, mesAtual);
+          dados.valorVariavel = false;
+        }
+      } else {
+        Object.assign(dados, { valorVariavel: false, valor: conta.valor, observacoes: '', mesInicio: mesAtual, mesFim: null });
+      }
+      const contaId = await salvarConta(uid, dados, existente?.id);
+      if (importarHistorico && conta.historico.length) {
         await importarHistoricoPagamentos(uid, contaId, conta.historico, conta.diaVencimento, existente?.pagamentos);
       }
     }

@@ -26,6 +26,7 @@ import { ouvirNomesFamilia } from '../services/familiaService.js';
 import { ouvirNomesTitulares } from '../services/titularesService.js';
 import { anguloDoPonteiro, fatiaNoAngulo, fatiasCategorias, gradienteDonut, pontosLinha } from '../services/graficosService.js';
 import { ouvirParcelamentos } from '../services/parcelamentosService.js';
+import { parcelasDoMes } from '../services/parcelasMesService.js';
 import { ouvirRendas } from '../services/rendaService.js';
 import { escapeHTML } from '../services/securityService.js';
 import { initTheme } from '../services/themeService.js';
@@ -54,6 +55,7 @@ let categoriasCartao = [];
 let overridesPessoais = {};
 let overridesCompras = {};
 let mesSelecionado = mesAtualISO();
+let anoVisivel = Number(mesSelecionado.slice(0, 4));
 const estadoDonuts = {};
 
 let parcelamentosCarregados = false;
@@ -113,6 +115,8 @@ function fecharSeletorMes() {
 document.getElementById('btn-mes-seletor').onclick = (e) => {
   e.stopPropagation();
   const painel = document.getElementById('mes-seletor-painel');
+  anoVisivel = Number(mesSelecionado.slice(0, 4));
+  renderFiltros();
   painel.hidden = !painel.hidden;
 };
 
@@ -219,7 +223,7 @@ async function salvarCategoriaItem(item, novaCategoria) {
 
 function abrirDetalheDaFatia(fatia, meses) {
   if (!fatia) return;
-  const itens = itensDasCategorias(contas, faturas, extratos, nomesFamiliaAtuais(), fatia.categoriasIncluidas, meses, overridesCompras);
+  const itens = itensDasCategorias(contas, faturas, extratos, nomesFamiliaAtuais(), fatia.categoriasIncluidas, meses, overridesCompras, parcelamentos);
   const categoriasConhecidas = [...new Set([...categoriasContas.map((c) => c.nome), ...categoriasCartao.map((c) => c.nome)])];
   abrirModalDetalheCategoria(fatia.categoria, itens, fatia.valor, {
     categoriasConhecidas,
@@ -312,28 +316,28 @@ function formatarCompetencia(competencia) {
   return `${NOMES_MESES[Number(mes) - 1].slice(0, 3).toLowerCase()}/${ano}`;
 }
 
-function renderParcelamentosAtivos() {
-  const ativos = parcelamentos
-    .filter((p) => !p.quitado)
-    .sort((a, b) => (a.mesQuitacaoEstimado || '').localeCompare(b.mesQuitacaoEstimado || ''));
-
-  if (ativos.length === 0) {
-    return '<p class="vazio">Nenhuma parcela ativa no momento.</p>';
+function renderParcelasDoMes(parcelas, faltaFatura) {
+  if (parcelas.length === 0) {
+    const texto = faltaFatura
+      ? 'A fatura deste mês não foi importada, então não dá pra saber as parcelas.'
+      : 'Nenhuma parcela neste mês.';
+    return `<p class="vazio">${texto}</p>`;
   }
 
-  const linhas = ativos
+  const linhas = parcelas
     .map((p) => {
-      const progresso = Math.round((p.parcelaAtual / p.parcelaTotal) * 100);
+      const progresso = Math.round((p.numero / p.total) * 100);
+      const fim = !p.quitaEm ? 'antecipada' : p.numero >= p.total ? 'última parcela' : `quita em ${formatarCompetencia(p.quitaEm)}`;
       return `
         <div class="painel-parcela-item">
           <div class="painel-parcela-info">
             <span class="painel-parcela-nome">${escapeHTML(p.descricao)}</span>
-            <span class="painel-parcela-detalhe">Parcela ${p.parcelaAtual}/${p.parcelaTotal} · quita em ${formatarCompetencia(p.mesQuitacaoEstimado)}</span>
+            <span class="painel-parcela-detalhe">Parcela ${p.numero}/${p.total} · ${fim}${p.prevista ? ' · previsto' : ''}</span>
             <div class="painel-parcela-barra-trilho">
               <div class="painel-parcela-barra" style="width:${progresso}%"></div>
             </div>
           </div>
-          <span class="painel-parcela-valor">${formatarMoeda(p.valorParcela)}</span>
+          <span class="painel-parcela-valor">${formatarMoeda(p.valor)}</span>
         </div>
       `;
     })
@@ -409,7 +413,7 @@ function renderizar() {
   const corpo = document.getElementById('painel-corpo');
   const anoSelecionado = Number(mesSelecionado.slice(0, 4));
   const mesesAno = mesesDoAno(anoSelecionado);
-  const { porMes } = calcularGastosPorMeses(contas, faturas, extratos, nomesFamiliaAtuais(), mesesAno, overridesCompras);
+  const { porMes } = calcularGastosPorMeses(contas, faturas, extratos, nomesFamiliaAtuais(), mesesAno, overridesCompras, parcelamentos);
 
   const rendaTotal = rendas.filter((r) => r.ativa !== false).reduce((s, r) => s + r.valor, 0);
   const despesasDoMes = porMes[mesSelecionado]?.total ?? 0;
@@ -428,13 +432,16 @@ function renderizar() {
   // limite de verdade), não a competência (que hoje é o mês da compra — uma
   // fatura que vence em setembro tem competência agosto, porque a maior
   // parte das compras nela foi feita em agosto).
-  const limiteLiberado = faturas
-    .filter((f) => f.vencimento && f.vencimento.slice(0, 7) === mesSelecionado)
-    .flatMap((f) => f.transacoes || [])
-    .filter((t) => t.parcelaTotal)
-    .reduce((s, t) => s + t.valor, 0);
-
-  const qtdParcelasAtivas = parcelamentos.filter((p) => !p.quitado).length;
+  // Mês ainda sem fatura usa as parcelas previstas (ver parcelasDoMes).
+  const parcelas = parcelasDoMes(parcelamentos, faturas, mesSelecionado);
+  const limiteLiberado = parcelas.reduce((s, p) => s + p.valor, 0);
+  const faltaFatura =
+    mesSelecionado < mesAtualISO() && !faturas.some((f) => f.vencimento && f.vencimento.slice(0, 7) === mesSelecionado);
+  const notaLimite = faltaFatura
+    ? 'Fatura deste mês não importada'
+    : parcelas.some((p) => p.prevista)
+      ? 'Previsto: soma das parcelas deste mês'
+      : 'Soma de todas as parcelas pagas neste mês';
 
   const despesasSerieAno = mesesAno.map((m) => porMes[m]?.total ?? 0);
   const rendaSerieAno = mesesAno.map(() => rendaTotal);
@@ -458,7 +465,7 @@ function renderizar() {
       <div class="elevated-card painel-card">
         <span class="painel-card-titulo">Limite liberado — ${NOMES_MESES[Number(mesSelecionado.slice(5, 7)) - 1]}</span>
         <span class="painel-card-valor" style="color:var(--success);">${formatarMoeda(limiteLiberado)}</span>
-        <span class="painel-card-nota">Soma de todas as parcelas pagas neste mês</span>
+        <span class="painel-card-nota">${notaLimite}</span>
       </div>
     </div>
 
@@ -474,9 +481,9 @@ function renderizar() {
       <div class="elevated-card painel-card">
         <div class="painel-card-cabecalho">
           <span class="painel-card-titulo">Contas parceladas</span>
-          <span class="painel-card-contador">${qtdParcelasAtivas} ${qtdParcelasAtivas === 1 ? 'parcela' : 'parcelas'}</span>
+          <span class="painel-card-contador">${parcelas.length} ${parcelas.length === 1 ? 'parcela' : 'parcelas'} · ${formatarMoeda(limiteLiberado)}</span>
         </div>
-        ${renderParcelamentosAtivos()}
+        ${renderParcelasDoMes(parcelas, faltaFatura)}
       </div>
     </div>
 
@@ -511,27 +518,33 @@ function renderizar() {
 function renderFiltros() {
   const anoSelecionado = Number(mesSelecionado.slice(0, 4));
   const mesAtual = Number(mesSelecionado.slice(5, 7));
-  const anos = anosComDados(contas, faturas);
+  const anos = anosComDados(contas, faturas, parcelamentos);
 
   document.getElementById('mes-seletor-rotulo').textContent = `${NOMES_MESES[mesAtual - 1]} ${anoSelecionado}`;
 
   const painel = document.getElementById('mes-seletor-painel');
-  painel.innerHTML = anos
-    .map(
-      (ano) => `
-      <div class="mes-seletor-grupo">
-        <span class="mes-seletor-ano">${ano}</span>
-        <div class="mes-seletor-meses">
-          ${NOMES_MESES.map((nome, i) => {
-            const numero = i + 1;
-            const ativo = ano === anoSelecionado && numero === mesAtual;
-            return `<button class="mes-seletor-item ${ativo ? 'ativo' : ''}" data-ano="${ano}" data-mes="${numero}" type="button">${nome}</button>`;
-          }).join('')}
-        </div>
-      </div>
-    `
-    )
-    .join('');
+  painel.innerHTML = `
+    <div class="mes-seletor-anos">
+      <button class="icon-btn" data-passo="-1" type="button" aria-label="Ano anterior" ${anoVisivel <= anos[0] ? 'disabled' : ''}>&#8592;</button>
+      <strong>${anoVisivel}</strong>
+      <button class="icon-btn" data-passo="1" type="button" aria-label="Próximo ano" ${anoVisivel >= anos[anos.length - 1] ? 'disabled' : ''}>&#8594;</button>
+    </div>
+    <div class="mes-seletor-meses">
+      ${NOMES_MESES.map((nome, i) => {
+        const ativo = anoVisivel === anoSelecionado && i + 1 === mesAtual;
+        return `<button class="mes-seletor-item ${ativo ? 'ativo' : ''}" data-ano="${anoVisivel}" data-mes="${i + 1}" type="button">${nome}</button>`;
+      }).join('')}
+    </div>
+  `;
+
+  painel.querySelectorAll('[data-passo]').forEach((btn) => {
+    btn.onclick = (e) => {
+      // O botão some ao redesenhar; sem isso o clique contaria como "fora".
+      e.stopPropagation();
+      anoVisivel += Number(btn.dataset.passo);
+      renderFiltros();
+    };
+  });
 
   painel.querySelectorAll('[data-mes]').forEach((btn) => {
     btn.onclick = () => {
@@ -587,6 +600,7 @@ onAuthChange(async (user) => {
   ouvirParcelamentos(uid, (novosParcelamentos) => {
     parcelamentos = novosParcelamentos;
     parcelamentosCarregados = true;
+    renderFiltros();
     tentarBackfillCategorias();
     renderizar();
   });

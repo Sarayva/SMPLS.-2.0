@@ -10,7 +10,7 @@ import {
 } from '../services/categoriasComprasService.js';
 import { PADRAO_CARTAO, adicionarCategoria, buscarCategorias, garantirCategoriasPadrao } from '../services/categoriasService.js';
 import { categorizar } from '../services/categorizacaoService.js';
-import { buscarContas, ehContaCartao, marcarPago, mesAtualISO, statusConta, valorEsperado } from '../services/contasService.js';
+import { buscarContas, contaVigenteNoMes, ehContaCartao, marcarPago, mesAtualISO, statusConta, valorEsperado } from '../services/contasService.js';
 import {
   contasAusentesNaFatura,
   criarContaCartao,
@@ -696,7 +696,7 @@ function anotarLancamentos(extrato) {
     }
 
     const mes = l.data ? l.data.slice(0, 7) : mesAtualISO();
-    const contasNaoPagas = contasFixas.filter((c) => c.ativa !== false && !ehContaCartao(c) && statusConta(c, mes) !== 'pago');
+    const contasNaoPagas = contasFixas.filter((c) => contaVigenteNoMes(c, mes) && !ehContaCartao(c) && statusConta(c, mes) !== 'pago');
     const vinculado = contaVinculada(vinculosContas, l.contraparte);
 
     if (vinculado && contasNaoPagas.some((c) => c.id === vinculado)) {
@@ -738,7 +738,7 @@ function renderLinhaLancamento(l, indice) {
   }
 
   const mes = l.data ? l.data.slice(0, 7) : mesAtualISO();
-  const contasNaoPagas = contasFixas.filter((c) => c.ativa !== false && !ehContaCartao(c) && statusConta(c, mes) !== 'pago');
+  const contasNaoPagas = contasFixas.filter((c) => contaVigenteNoMes(c, mes) && !ehContaCartao(c) && statusConta(c, mes) !== 'pago');
 
   return `<tr>
     <td>${dataFmt}</td>

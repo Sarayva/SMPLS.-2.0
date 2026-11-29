@@ -857,3 +857,23 @@ body {
   display: flex;
   justify-content: flex-end;
 }
+
+.mes-seletor-anos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.mes-seletor-anos button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.planejamento-periodo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0;
+  color: var(--text-sec);
+}

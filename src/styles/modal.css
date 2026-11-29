@@ -93,3 +93,13 @@
 .form-error.visible {
   display: block;
 }
+
+.modal-form [hidden] {
+  display: none;
+}
+
+.modal-nota {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-sec);
+}

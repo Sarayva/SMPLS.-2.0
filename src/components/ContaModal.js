@@ -1,11 +1,33 @@
 import { PADRAO_CONTAS, adicionarCategoria } from '../services/categoriasService.js';
-import { excluirConta, salvarConta } from '../services/contasService.js';
+import {
+  contaEncerrada,
+  ehContaCartao,
+  encerrarConta,
+  erroDeVigencia,
+  excluirConta,
+  salvarConta,
+  temMesFechado,
+  valorBase,
+  valoresDesdeComMudanca,
+} from '../services/contasService.js';
+import { formatarMes, mesAtualISO, somarMeses } from '../services/mesUtil.js';
 import { escapeHTML } from '../services/securityService.js';
 
 export function abrirModalConta(uid, conta = null, categorias = []) {
   const sugestoesCategoria = categorias.length ? categorias.map((c) => c.nome) : PADRAO_CONTAS;
   const nomesConhecidos = new Set(sugestoesCategoria.map((c) => c.toLowerCase()));
   fecharModal();
+
+  const mesAtual = mesAtualISO();
+  // Valor e período de conta do cartão vêm da fatura, não se editam aqui.
+  const doCartao = ehContaCartao(conta);
+  const encerrada = Boolean(conta && contaEncerrada(conta));
+  const mesBase = conta?.mesInicio > mesAtual ? conta.mesInicio : mesAtual;
+  const valorInicial = conta ? valorBase(conta, mesBase) : null;
+  const variavelInicial = Boolean(conta?.valorVariavel);
+  const inicioTravado = encerrada || Boolean(conta?.mesInicio && conta.mesInicio < mesAtual);
+  const tipoFimInicial = conta?.totalParcelas ? 'parcelas' : conta?.mesFim ? 'mes' : 'sem';
+  const preservar = Boolean(conta && temMesFechado(conta));
 
   const overlay = document.createElement('div');
   overlay.id = 'modal-overlay';
@@ -27,23 +49,53 @@ export function abrirModalConta(uid, conta = null, categorias = []) {
           </datalist>
         </label>
         <label class="checkbox-linha">
-          <input type="checkbox" id="campo-variavel" ${conta?.valorVariavel ? 'checked' : ''}>
+          <input type="checkbox" id="campo-variavel" ${variavelInicial ? 'checked' : ''} ${doCartao || encerrada ? 'disabled' : ''}>
           O valor muda todo mês (defino o valor a cada mês, a partir do próximo)
         </label>
         <div class="campo-dupla">
           <label>Valor (R$)
-            <input type="number" id="campo-valor" step="0.01" min="0" placeholder="0,00" value="${conta && conta.valor != null ? conta.valor : ''}">
+            <input type="number" id="campo-valor" step="0.01" min="0" placeholder="0,00" value="${valorInicial ?? ''}">
           </label>
           <label>Dia de vencimento
             <input type="number" id="campo-dia" min="1" max="31" placeholder="Ex: 10" required value="${conta ? conta.diaVencimento : ''}">
           </label>
         </div>
+        ${
+          conta && !doCartao && !encerrada
+            ? `<label id="linha-desde" hidden>Novo valor vale a partir de
+                <input type="month" id="campo-desde" min="${mesBase}" value="${mesBase}">
+              </label>`
+            : ''
+        }
+        ${
+          doCartao
+            ? ''
+            : `<div class="campo-dupla">
+          <label>Início
+            <input type="month" id="campo-inicio" ${conta ? '' : `required min="${mesAtual}"`} value="${conta ? conta.mesInicio || '' : mesAtual}" ${inicioTravado ? 'disabled' : ''}>
+          </label>
+          <label>Fim
+            <select id="campo-tipo-fim" ${encerrada ? 'disabled' : ''}>
+              <option value="sem" ${tipoFimInicial === 'sem' ? 'selected' : ''}>Sem fim</option>
+              <option value="mes" ${tipoFimInicial === 'mes' ? 'selected' : ''}>Até um mês</option>
+              <option value="parcelas" ${tipoFimInicial === 'parcelas' ? 'selected' : ''}>Nº de parcelas</option>
+            </select>
+          </label>
+        </div>
+        <label id="linha-mes-fim" hidden>Último mês
+          <input type="month" id="campo-fim" value="${conta?.mesFim || ''}" ${encerrada ? 'disabled' : ''}>
+        </label>
+        <label id="linha-parcelas" hidden>Quantidade de parcelas
+          <input type="number" id="campo-parcelas" min="1" max="600" step="1" placeholder="Ex: 36" value="${conta?.totalParcelas || ''}" ${encerrada ? 'disabled' : ''}>
+        </label>
+        <p id="resumo-vigencia" class="modal-nota"></p>`
+        }
         <label>Observações
           <textarea id="campo-obs" rows="2" placeholder="Opcional">${conta ? escapeHTML(conta.observacoes || '') : ''}</textarea>
         </label>
         <div id="erro-modal" class="form-error"></div>
         <div class="modal-acoes">
-          ${conta ? '<button type="button" id="btn-excluir" class="btn-secondary btn-perigo">Excluir</button>' : '<span></span>'}
+          ${conta && !encerrada ? `<button type="button" id="btn-excluir" class="btn-secondary btn-perigo">${preservar ? 'Encerrar' : 'Excluir'}</button>` : '<span></span>'}
           <button type="submit" class="btn-primary">Salvar</button>
         </div>
       </form>
@@ -67,18 +119,69 @@ export function abrirModalConta(uid, conta = null, categorias = []) {
   const campoValor = document.getElementById('campo-valor');
   function atualizarCampoValor() {
     const variavel = campoVariavel.checked;
-    campoValor.disabled = variavel;
+    campoValor.disabled = variavel || doCartao || encerrada;
     campoValor.placeholder = variavel ? 'Definido a cada mês' : '0,00';
     if (variavel) campoValor.value = '';
   }
-  campoVariavel.addEventListener('change', atualizarCampoValor);
+  const linhaDesde = document.getElementById('linha-desde');
+  function valorMudou() {
+    if (doCartao || encerrada) return false;
+    if (campoVariavel.checked !== variavelInicial) return true;
+    return !campoVariavel.checked && Number(campoValor.value) !== valorInicial;
+  }
+  function aoMudarValor() {
+    atualizarCampoValor();
+    if (linhaDesde) linhaDesde.hidden = !valorMudou();
+  }
+  campoVariavel.addEventListener('change', aoMudarValor);
+  campoValor.addEventListener('input', aoMudarValor);
   atualizarCampoValor();
 
-  if (conta) {
+  function lerVigencia() {
+    const mesInicio = document.getElementById('campo-inicio').value || null;
+    const tipo = document.getElementById('campo-tipo-fim').value;
+    if (tipo === 'parcelas') {
+      const totalParcelas = Number(document.getElementById('campo-parcelas').value);
+      const valido = mesInicio && Number.isInteger(totalParcelas) && totalParcelas >= 1 && totalParcelas <= 600;
+      if (!valido) return { tipo, mesInicio, mesFim: null, totalParcelas: null, incompleta: true };
+      // Encerrada antes da hora: mantém o fim real em vez de recalcular.
+      const igual = conta && conta.totalParcelas === totalParcelas && conta.mesInicio === mesInicio && conta.mesFim;
+      return { tipo, mesInicio, mesFim: igual ? conta.mesFim : somarMeses(mesInicio, totalParcelas - 1), totalParcelas };
+    }
+    const mesFim = tipo === 'mes' ? document.getElementById('campo-fim').value || null : null;
+    return { tipo, mesInicio, mesFim, totalParcelas: null, incompleta: tipo === 'mes' && !mesFim };
+  }
+
+  function atualizarVigencia() {
+    const v = lerVigencia();
+    document.getElementById('linha-mes-fim').hidden = v.tipo !== 'mes';
+    document.getElementById('linha-parcelas').hidden = v.tipo !== 'parcelas';
+    const de = v.mesInicio ? `De ${formatarMes(v.mesInicio)}` : 'Sem início definido (vale em todos os meses anteriores)';
+    document.getElementById('resumo-vigencia').textContent = v.incompleta
+      ? ''
+      : `${de} ${v.mesFim ? `até ${formatarMes(v.mesFim)}` : 'em diante'}.`;
+  }
+  if (!doCartao) {
+    ['campo-inicio', 'campo-tipo-fim', 'campo-fim', 'campo-parcelas'].forEach((id) =>
+      document.getElementById(id).addEventListener('input', atualizarVigencia)
+    );
+    atualizarVigencia();
+  }
+
+  if (conta && !encerrada) {
     document.getElementById('btn-excluir').onclick = async () => {
-      if (!confirm('Excluir esta conta? O histórico de pagamentos também será perdido.')) return;
-      await excluirConta(uid, conta.id);
-      fecharModal();
+      const pergunta = preservar
+        ? 'Encerrar esta conta? Ela deixa de valer daqui pra frente; os meses anteriores e o que já foi pago continuam iguais.'
+        : 'Excluir esta conta? Ela não tem nenhum mês fechado e será apagada.';
+      if (!confirm(pergunta)) return;
+      try {
+        if (preservar) await encerrarConta(uid, conta);
+        else await excluirConta(uid, conta);
+        fecharModal();
+      } catch (err) {
+        console.error(err);
+        mostrarErro('Não foi possível concluir. Tente novamente.');
+      }
     };
   }
 
@@ -90,8 +193,6 @@ export function abrirModalConta(uid, conta = null, categorias = []) {
     const dados = {
       nome: document.getElementById('campo-nome').value.trim(),
       categoria: document.getElementById('campo-categoria').value.trim(),
-      valorVariavel,
-      valor: valorVariavel ? null : Number(campoValor.value),
       diaVencimento: Number(document.getElementById('campo-dia').value),
       observacoes: document.getElementById('campo-obs').value.trim(),
     };
@@ -100,13 +201,48 @@ export function abrirModalConta(uid, conta = null, categorias = []) {
       mostrarErro('Preencha nome e categoria.');
       return;
     }
-    if (!valorVariavel && (!Number.isFinite(dados.valor) || dados.valor < 0)) {
+    const valor = valorVariavel ? null : Number(campoValor.value);
+    if (!doCartao && !encerrada && !valorVariavel && (campoValor.value === '' || !Number.isFinite(valor) || valor < 0)) {
       mostrarErro('Valor inválido.');
       return;
     }
     if (!Number.isInteger(dados.diaVencimento) || dados.diaVencimento < 1 || dados.diaVencimento > 31) {
       mostrarErro('Dia de vencimento deve ser entre 1 e 31.');
       return;
+    }
+
+    if (!doCartao) {
+      const v = lerVigencia();
+      if (v.incompleta) {
+        mostrarErro(v.tipo === 'mes' ? 'Escolha o último mês.' : 'Informe o início e a quantidade de parcelas (1 a 600).');
+        return;
+      }
+      const erro = erroDeVigencia(conta, v.mesInicio, v.mesFim);
+      if (erro) {
+        mostrarErro(erro);
+        return;
+      }
+      if (conta && !conta.mesInicio && v.mesInicio) {
+        const pagos = Object.keys(conta.pagamentos || {}).filter((m) => m < v.mesInicio && conta.pagamentos[m]?.pago).sort();
+        const aviso = pagos.length
+          ? `\n\nEstes meses têm pagamento registrado e continuam aparecendo: ${pagos.map(formatarMes).join(', ')}. Se algum foi marcado por engano, desmarque no próprio mês.`
+          : '';
+        const pergunta = `"${conta.nome}" vai sair de todos os meses não pagos antes de ${formatarMes(v.mesInicio)}. Depois de salvo, um início em mês fechado não pode mais mudar.${aviso}\n\nConfirma?`;
+        if (!confirm(pergunta)) return;
+      }
+      Object.assign(dados, { mesInicio: v.mesInicio, mesFim: v.mesFim, totalParcelas: v.totalParcelas });
+    }
+
+    if (!conta) {
+      Object.assign(dados, { valorVariavel, valor });
+    } else if (valorMudou()) {
+      const desde = document.getElementById('campo-desde').value;
+      if (!/^\d{4}-\d{2}$/.test(desde) || desde < mesAtual) {
+        mostrarErro('O novo valor só pode valer do mês atual em diante.');
+        return;
+      }
+      dados.valorVariavel = valorVariavel;
+      dados.valoresDesde = valoresDesdeComMudanca(conta, valor, desde);
     }
 
     const botao = e.target.querySelector('button[type="submit"]');
