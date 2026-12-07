@@ -1,12 +1,5 @@
 import { atualizarPerfilSidebar, ligarSidebar, sidebarHTML } from '../components/Sidebar.js';
-import {
-  definirMinutosBloqueio,
-  definirMinutosDescanso,
-  definirMinutosDesconectar,
-  minutosBloqueio,
-  minutosDescanso,
-  minutosDesconectar,
-} from '../components/TelaDescanso.js';
+import { definirMinutosDescanso, minutosDescanso } from '../components/TelaDescanso.js';
 import { atualizarPerfil, onAuthChange } from '../firebase/auth.js';
 import { avatarHTML } from '../services/avatarService.js';
 import {
@@ -52,36 +45,17 @@ app.innerHTML = `
         <div class="elevated-card painel-card perfil-card">
           <span class="painel-card-titulo">Segurança</span>
           <p style="color:var(--text-sec); font-size:0.85rem; margin-top:-4px;">
-            Parado por um tempo, o app cobre a tela com o logo e a hora (descanso). Depois de mais tempo, para voltar pede a senha da sua conta (bloqueio). Sem uso por muito tempo, sai da conta e volta para o login (desconectar). Vale para este navegador.
+            Parado por um tempo, o app sai da sua conta e cobre a tela com o logo e a hora. Para voltar, clique na tela e entre de novo com e-mail e senha. Também vale com o navegador fechado. Fica salvo neste navegador.
           </p>
           <div class="perfil-seguranca">
-            <label>Tela de descanso
+            <label>Sair da conta quando ficar parado
               <select id="campo-descanso">
-                <option value="0">Desligada</option>
+                <option value="0">Nunca</option>
                 <option value="2">Depois de 2 min</option>
                 <option value="5">Depois de 5 min</option>
                 <option value="10">Depois de 10 min</option>
                 <option value="15">Depois de 15 min</option>
-              </select>
-            </label>
-            <label>Bloqueio com senha
-              <select id="campo-bloqueio">
-                <option value="0">Desligado</option>
-                <option value="10">Depois de 10 min</option>
-                <option value="15">Depois de 15 min</option>
                 <option value="30">Depois de 30 min</option>
-                <option value="60">Depois de 1 hora</option>
-              </select>
-            </label>
-            <label>Desconectar da conta
-              <select id="campo-desconectar">
-                <option value="0">Nunca</option>
-                <option value="30">Depois de 30 min</option>
-                <option value="60">Depois de 1 hora</option>
-                <option value="120">Depois de 2 horas</option>
-                <option value="240">Depois de 4 horas</option>
-                <option value="480">Depois de 8 horas</option>
-                <option value="1440">Depois de 24 horas</option>
               </select>
             </label>
           </div>
@@ -118,7 +92,7 @@ let uidAtual = null;
 
 const campoApelido = document.getElementById('campo-apelido');
 const avatarPreview = document.getElementById('perfil-avatar-preview');
-// Segurança: tempos de descanso e bloqueio, guardados neste navegador.
+// Segurança: tempo para sair da conta (tela de descanso), guardado neste navegador.
 const segurancaMensagemEl = document.getElementById('seguranca-mensagem');
 function ligarTempo(id, atual, definir) {
   const select = document.getElementById(id);
@@ -129,21 +103,11 @@ function ligarTempo(id, atual, definir) {
   select.value = valor;
   select.onchange = () => {
     definir(Number(select.value));
-    const descanso = minutosDescanso();
-    const bloqueio = minutosBloqueio();
-    const saida = minutosDesconectar();
-    segurancaMensagemEl.textContent =
-      saida && bloqueio && saida <= bloqueio
-        ? 'Salvo! Como desconectar vem antes do bloqueio, o app sai da conta sem chegar a pedir a senha.'
-        : descanso && bloqueio && bloqueio <= descanso
-          ? 'Salvo! Como o bloqueio vem antes do descanso, a tela já abre pedindo a senha.'
-          : 'Salvo!';
+    segurancaMensagemEl.textContent = 'Salvo!';
     segurancaMensagemEl.className = 'perfil-mensagem sucesso';
   };
 }
 ligarTempo('campo-descanso', minutosDescanso(), definirMinutosDescanso);
-ligarTempo('campo-bloqueio', minutosBloqueio(), definirMinutosBloqueio);
-ligarTempo('campo-desconectar', minutosDesconectar(), definirMinutosDesconectar);
 
 const mensagemEl = document.getElementById('perfil-mensagem');
 const botaoSalvar = document.getElementById('btn-salvar-perfil');

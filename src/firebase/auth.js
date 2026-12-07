@@ -1,7 +1,5 @@
 import {
-  EmailAuthProvider,
   createUserWithEmailAndPassword,
-  reauthenticateWithCredential,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
@@ -26,23 +24,21 @@ export async function signOut() {
   await firebaseSignOut(auth);
 }
 
+// A tela de descanso sai da conta por trás, mas a página só vai para o
+// login quando alguém clica nela: até lá, a saída não é repassada às telas.
+let segurandoSaida = false;
+export function segurarSaidaNaTela() {
+  segurandoSaida = true;
+}
+
 export function onAuthChange(callback) {
-  return onAuthStateChanged(auth, callback);
+  return onAuthStateChanged(auth, (user) => {
+    if (!user && segurandoSaida) return;
+    callback(user);
+  });
 }
 
 export async function atualizarPerfil(dados) {
   await updateProfile(auth.currentUser, dados);
 }
 
-// Usuário logado, esperando o Firebase terminar de restaurar a sessão.
-export async function usuarioAtual() {
-  await auth.authStateReady();
-  return auth.currentUser;
-}
-
-// Confere a senha da conta logada (usado pelo bloqueio por inatividade).
-export async function confirmarSenha(senha) {
-  const usuario = await usuarioAtual();
-  if (!usuario?.email) throw Object.assign(new Error('Sem usuário logado.'), { code: 'sem-usuario' });
-  await reauthenticateWithCredential(usuario, EmailAuthProvider.credential(usuario.email, senha));
-}
