@@ -1,5 +1,5 @@
 import { animarLogo, desenharLogo } from '../components/LogoAnimado.js';
-import { reiniciarSessao } from '../components/TelaDescanso.js';
+import { CHAVE_MOTIVO_SAIDA, reiniciarSessao, textoDuracao } from '../components/TelaDescanso.js';
 import { onAuthChange, signIn, signUp } from '../firebase/auth.js';
 import { icones } from '../services/icones.js';
 import { getTheme, initTheme, toggleTheme } from '../services/themeService.js';
@@ -142,7 +142,21 @@ function mostrarErro(texto) {
 
 function limparErro() {
   elErro.textContent = '';
-  elErro.classList.remove('visible');
+  elErro.classList.remove('visible', 'aviso');
+}
+
+// Desconectado por inatividade: explica por que caiu no login. Vale até
+// entrar de novo (ou 10 min), pra aparecer em todas as abas que saíram.
+let saida = null;
+try {
+  saida = JSON.parse(localStorage.getItem(CHAVE_MOTIVO_SAIDA));
+} catch {
+  saida = null;
+}
+const minutosSaida = saida && Date.now() - saida.em < 10 * 60000 ? Number(saida.minutos) : 0;
+if (minutosSaida) {
+  mostrarErro(`Por segurança, você foi desconectado depois de ${textoDuracao(minutosSaida)} sem usar o app. Entre de novo para continuar.`);
+  elErro.classList.add('aviso');
 }
 
 function mudarAba(aba) {

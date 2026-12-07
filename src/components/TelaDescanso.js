@@ -9,6 +9,8 @@ import { animarLogo, desenharLogo } from './LogoAnimado.js';
 // - Bloqueio: parado por mais tempo, o clique passa a pedir a senha da conta.
 //   O bloqueio vale para todas as abas e continua ao recarregar a página ou
 //   reabrir o navegador, até a senha ser digitada (ou sair da conta).
+// - Desconectar: parado por muito mais tempo, sai da conta de verdade e
+//   volta para o login, avisando o motivo.
 // A atividade é compartilhada entre as abas: mexer numa conta como atividade
 // em todas. Os tempos ficam neste navegador (Perfil > Segurança).
 
@@ -16,8 +18,11 @@ const CHAVE_DESCANSO = 'smpls_descanso_min';
 const CHAVE_BLOQUEIO_MIN = 'smpls_bloqueio_min';
 const CHAVE_ATIVIDADE = 'smpls_ultima_atividade';
 const CHAVE_BLOQUEADO = 'smpls_bloqueado';
+const CHAVE_DESCONECTAR_MIN = 'smpls_desconectar_min';
+export const CHAVE_MOTIVO_SAIDA = 'smpls_motivo_saida';
 export const DESCANSO_PADRAO_MIN = 5;
 export const BLOQUEIO_PADRAO_MIN = 15;
+export const DESCONECTAR_PADRAO_MIN = 60;
 const EVENTOS = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
 
 let ultimaAtividade = Date.now();
@@ -38,12 +43,36 @@ export const minutosDescanso = () => lerMinutos(CHAVE_DESCANSO, DESCANSO_PADRAO_
 export const minutosBloqueio = () => lerMinutos(CHAVE_BLOQUEIO_MIN, BLOQUEIO_PADRAO_MIN);
 export const definirMinutosDescanso = (minutos) => localStorage.setItem(CHAVE_DESCANSO, String(minutos));
 export const definirMinutosBloqueio = (minutos) => localStorage.setItem(CHAVE_BLOQUEIO_MIN, String(minutos));
+export const minutosDesconectar = () => lerMinutos(CHAVE_DESCONECTAR_MIN, DESCONECTAR_PADRAO_MIN);
+export const definirMinutosDesconectar = (minutos) => localStorage.setItem(CHAVE_DESCONECTAR_MIN, String(minutos));
+
+export function textoDuracao(minutos) {
+  if (minutos < 60) return `${minutos} min`;
+  const horas = minutos / 60;
+  return `${String(horas).replace('.', ',')} ${horas === 1 ? 'hora' : 'horas'}`;
+}
+
+let desconectando = false;
+async function desconectar() {
+  if (desconectando) return;
+  desconectando = true;
+  // Cobre a tela enquanto sai, pra nenhum valor aparecer no caminho.
+  mostrar();
+  localStorage.removeItem(CHAVE_BLOQUEADO);
+  localStorage.setItem(CHAVE_MOTIVO_SAIDA, JSON.stringify({ minutos: minutosDesconectar(), em: Date.now() }));
+  try {
+    await signOut();
+  } finally {
+    window.location.href = 'login.html';
+  }
+}
 
 const estaBloqueado = () => localStorage.getItem(CHAVE_BLOQUEADO) === '1';
 
 // Chamado no login: senha acabou de ser digitada, começa tudo do zero.
 export function reiniciarSessao() {
   localStorage.removeItem(CHAVE_BLOQUEADO);
+  localStorage.removeItem(CHAVE_MOTIVO_SAIDA);
   localStorage.setItem(CHAVE_ATIVIDADE, String(Date.now()));
 }
 
@@ -82,11 +111,16 @@ function bloquear() {
 }
 
 function verificar() {
+  const parado = Date.now() - atividadeMaisRecente();
+  const limiteSaida = minutosDesconectar();
+  if (limiteSaida && parado >= limiteSaida * 60000) {
+    desconectar();
+    return;
+  }
   if (estaBloqueado()) {
     bloquear();
     return;
   }
-  const parado = Date.now() - atividadeMaisRecente();
   const bloqueio = minutosBloqueio();
   if (bloqueio && parado >= bloqueio * 60000) {
     bloquear();
@@ -245,6 +279,11 @@ export function iniciarTelaDescanso() {
   // abre bloqueado, antes de qualquer valor aparecer.
   const ultimaSalva = Number(localStorage.getItem(CHAVE_ATIVIDADE)) || 0;
   const bloqueio = minutosBloqueio();
+  const limiteSaida = minutosDesconectar();
+  if (limiteSaida && ultimaSalva && Date.now() - ultimaSalva >= limiteSaida * 60000) {
+    desconectar();
+    return;
+  }
   if (estaBloqueado() || (bloqueio && ultimaSalva && Date.now() - ultimaSalva >= bloqueio * 60000)) {
     bloquear();
   } else {

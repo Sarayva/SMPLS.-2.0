@@ -262,3 +262,9 @@
 .login-card input::-ms-clear {
   display: none;
 }
+
+/* Aviso neutro (ex.: desconectado por inatividade), não é erro. */
+.login-error.aviso {
+  background: rgba(0, 120, 212, 0.12);
+  color: var(--text-main);
+}
