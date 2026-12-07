@@ -134,7 +134,8 @@ export function erroDeVigencia(conta, mesInicio, mesFim) {
 
   const inicioAntigo = conta?.mesInicio || null;
   if (!conta && !mesInicio) return 'Escolha o mês de início.';
-  if (!conta && mesInicio < atual) return 'Uma conta nova não pode começar em um mês já fechado.';
+  // Conta nova pode começar num mês já fechado (conta paga com atraso);
+  // o formulário pede confirmação, porque muda os totais daquele mês.
   if (inicioAntigo && mesInicio !== inicioAntigo) {
     if (inicioAntigo < atual) return 'O início já está em um mês fechado e não pode mudar.';
     if (!mesInicio || mesInicio < atual) return 'O início não pode ir para um mês já fechado.';

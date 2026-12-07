@@ -74,7 +74,7 @@ export function abrirModalConta(uid, conta = null, categorias = []) {
             : `<div class="campo-dupla">
           <label>Início
             ${campoMesAno('campo-inicio', conta ? conta.mesInicio || '' : mesAtual, {
-              anoMin: conta ? anoAtual - 40 : anoAtual,
+              anoMin: anoAtual - 40,
               anoMax: anoAtual + 10,
               vazio: Boolean(conta),
               desativado: inicioTravado,
@@ -228,6 +228,12 @@ export function abrirModalConta(uid, conta = null, categorias = []) {
       if (erro) {
         mostrarErro(erro);
         return;
+      }
+      if (!conta && v.mesInicio < mesAtual) {
+        const meses = [];
+        for (let m = v.mesInicio; m < mesAtual && (!v.mesFim || m <= v.mesFim); m = somarMeses(m, 1)) meses.push(formatarMes(m));
+        const pergunta = `"${dados.nome}" começa em ${formatarMes(v.mesInicio)}, que já fechou. Vai aparecer como atrasada em ${meses.join(', ')} até você marcar como paga, e os totais desses meses passam a incluir esta conta. Depois de salvo, esse início não pode mais mudar.\n\nConfirma?`;
+        if (!confirm(pergunta)) return;
       }
       if (conta && !conta.mesInicio && v.mesInicio) {
         const pagos = Object.keys(conta.pagamentos || {}).filter((m) => m < v.mesInicio && conta.pagamentos[m]?.pago).sort();
