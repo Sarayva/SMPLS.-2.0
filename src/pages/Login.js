@@ -1,3 +1,4 @@
+import { animarLogo, desenharLogo } from '../components/LogoAnimado.js';
 import { onAuthChange, signIn, signUp } from '../firebase/auth.js';
 import { icones } from '../services/icones.js';
 import { getTheme, initTheme, toggleTheme } from '../services/themeService.js';
@@ -28,11 +29,14 @@ const app = document.getElementById('app');
 
 app.innerHTML = `
   <div class="login-page">
+    <div class="login-logo-fundo" aria-hidden="true"><svg id="logo-fundo"></svg></div>
+
     <button id="btn-theme" class="theme-toggle" title="Mudar tema" type="button">${getTheme() === 'dark' ? icones.sol : icones.lua}</button>
 
     <div class="login-card elevated-card">
       <div class="login-brand">
-        <h1>SMPLS.</h1>
+        <h1 class="sr-only">SMPLS.</h1>
+        <h2>Bem-vindo de volta</h2>
         <p>Gestão financeira transparente, sem complexidade.</p>
       </div>
 
@@ -80,6 +84,49 @@ app.innerHTML = `
     </div>
   </div>
 `;
+
+// Abertura: o logo se desenha grande, esmaece para o fundo e o card aparece.
+// Toca uma vez por dia; quem pede menos movimento no sistema vê tudo pronto.
+// Clicar ou apertar uma tecla pula a abertura.
+const CHAVE_ABERTURA = 'smpls_abertura_login';
+const paginaLogin = app.querySelector('.login-page');
+const svgLogo = document.getElementById('logo-fundo');
+const hoje = new Date().toLocaleDateString('pt-BR');
+const menosMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let jaViuHoje = false;
+try {
+  jaViuHoje = localStorage.getItem(CHAVE_ABERTURA) === hoje;
+} catch {
+  jaViuHoje = false;
+}
+
+function mostrarLogin() {
+  paginaLogin.classList.remove('abertura');
+  window.removeEventListener('pointerdown', pularAbertura);
+  window.removeEventListener('keydown', pularAbertura);
+}
+
+let interromperAbertura = null;
+function pularAbertura() {
+  if (interromperAbertura) interromperAbertura();
+}
+
+if (menosMovimento || jaViuHoje) {
+  desenharLogo(svgLogo);
+} else {
+  paginaLogin.classList.add('abertura');
+  try {
+    localStorage.setItem(CHAVE_ABERTURA, hoje);
+  } catch {
+    // sem localStorage a abertura só toca de novo na próxima visita
+  }
+  interromperAbertura = animarLogo(svgLogo, {
+    duracao: 1800,
+    aoTerminar: () => setTimeout(mostrarLogin, 120),
+  });
+  window.addEventListener('pointerdown', pularAbertura);
+  window.addEventListener('keydown', pularAbertura);
+}
 
 const elErro = document.getElementById('erro');
 const formLogin = document.getElementById('form-login');

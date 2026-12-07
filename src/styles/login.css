@@ -5,10 +5,61 @@
   justify-content: center;
   padding: 20px;
   position: relative;
+  overflow: hidden;
+  --logo-opacidade: 0.2;
+  --vidro-fundo: rgba(255, 255, 255, 0.06);
+  --vidro-borda: rgba(255, 255, 255, 0.14);
+  --aba-ativa: rgba(255, 255, 255, 0.12);
+}
+
+[data-theme='light'] .login-page {
+  --logo-opacidade: 0.08;
+  --vidro-fundo: rgba(255, 255, 255, 0.55);
+  --vidro-borda: rgba(255, 255, 255, 0.7);
+  --aba-ativa: rgba(255, 255, 255, 0.85);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Logo SMPLS. gigante atrás do card (animado em src/components/LogoAnimado.js) */
+.login-logo-fundo {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: min(92vw, 1300px);
+  transform: translate(-50%, -50%);
+  color: var(--text-main);
+  opacity: var(--logo-opacidade);
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.login-logo-fundo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.login-page.abertura .login-logo-fundo {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(0.82);
 }
 
 .theme-toggle {
   position: absolute;
+  z-index: 2;
   top: 20px;
   right: 20px;
   width: 40px;
@@ -29,15 +80,26 @@
   display: flex;
   flex-direction: column;
   gap: 22px;
+  position: relative;
+  z-index: 1;
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--vidro-fundo);
+  border-color: var(--vidro-borda);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.login-brand {
-  text-align: center;
+.login-page.abertura .login-card {
+  opacity: 0;
+  transform: translateY(16px) scale(0.97);
+  pointer-events: none;
 }
 
-.login-brand h1 {
-  font-size: 1.8rem;
-  font-weight: 800;
+.login-brand h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
   margin: 0;
   color: var(--text-main);
 }
@@ -68,7 +130,7 @@
 }
 
 .login-tabs button.active {
-  background: var(--bg-card);
+  background: var(--aba-ativa);
   color: var(--primary-light);
   box-shadow: var(--shadow-sm);
 }
@@ -135,4 +197,31 @@
 .login-submit:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* Celular: o card ocuparia o logo inteiro, então o logo vira cabeçalho acima dele */
+@media (max-width: 600px) {
+  .login-page {
+    align-items: flex-start;
+    padding-top: 150px;
+  }
+
+  .login-logo-fundo {
+    top: 88px;
+    width: 72vw;
+    opacity: 1;
+    transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.3, 0, 0.2, 1), top 0.6s cubic-bezier(0.3, 0, 0.2, 1);
+  }
+
+  .login-page.abertura .login-logo-fundo {
+    top: 50%;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-logo-fundo,
+  .login-card {
+    transition: none;
+  }
 }
