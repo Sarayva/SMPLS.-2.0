@@ -1294,3 +1294,13 @@ body {
   justify-content: flex-end;
   gap: 8px;
 }
+
+/* Painel de contas atrasadas */
+.atrasadas-total { color: var(--danger); }
+.atrasadas-mes { cursor: default; }
+.atrasadas-pagar {
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.detalhe-categoria-info { flex: 1; min-width: 0; }

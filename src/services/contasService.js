@@ -316,6 +316,25 @@ export function statusConta(conta, mes) {
   return 'pendente';
 }
 
+// Tudo o que venceu e não foi pago até hoje, de qualquer mês. Conta sem mês
+// de início só conta a partir do mês em que foi cadastrada — senão "vale em
+// todos os meses anteriores" viraria anos de atraso que nunca existiram.
+// valor null = conta de valor variável, definido ao pagar.
+export function contasAtrasadas(contas) {
+  const atual = mesAtualISO();
+  const itens = [];
+  for (const conta of contas) {
+    if (conta.ativa === false || ehContaCartao(conta)) continue;
+    let mes = conta.mesInicio || (conta.createdAt || '').slice(0, 7) || atual;
+    const ultimo = conta.mesFim && conta.mesFim < atual ? conta.mesFim : atual;
+    for (let passos = 0; mes <= ultimo && passos < 240; mes = somarMeses(mes, 1), passos++) {
+      if (!contaVigenteNoMes(conta, mes) || statusConta(conta, mes) !== 'atrasado') continue;
+      itens.push({ conta, mes, valor: valorEsperado(conta, mes) });
+    }
+  }
+  return itens;
+}
+
 export function calcularTotais(contas, mes) {
   let total = 0;
   let pago = 0;

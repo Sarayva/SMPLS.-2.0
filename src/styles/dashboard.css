@@ -206,3 +206,23 @@
   border-style: dashed;
   cursor: default;
 }
+
+/* Card "Atrasado" é um botão: abre a lista de contas vencidas de todos os meses. */
+button.resumo-card {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border: 1px solid var(--border-color);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+button.resumo-card:hover {
+  border-color: var(--danger);
+  transform: translateY(-1px);
+}
+.resumo-card .resumo-detalhe {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: var(--text-sec);
+}

@@ -1,3 +1,4 @@
+import { abrirPainelAtrasadas, atualizarPainelAtrasadas } from '../components/AtrasadasPainel.js';
 import { abrirModalConta } from '../components/ContaModal.js';
 import { atualizarPerfilSidebar, ligarSidebar, sidebarHTML } from '../components/Sidebar.js';
 import { onAuthChange } from '../firebase/auth.js';
@@ -6,6 +7,7 @@ import { PADRAO_CONTAS, adicionarCategoria, buscarCategorias, garantirCategorias
 import {
   contaEncerrada,
   contaVigenteNoMes,
+  contasAtrasadas,
   definirValorMensal,
   desmarcarPago,
   ehContaCartao,
@@ -71,13 +73,14 @@ app.innerHTML = `
         <span class="valor" id="resumo-pago">R$ 0,00</span>
       </div>
       <div class="elevated-card resumo-card resumo-pendente">
-        <span class="label">Pendente</span>
+        <span class="label">A vencer</span>
         <span class="valor" id="resumo-pendente">R$ 0,00</span>
       </div>
-      <div class="elevated-card resumo-card resumo-atrasado">
+      <button type="button" class="elevated-card resumo-card resumo-atrasado" id="card-atrasado" title="Ver as contas atrasadas de todos os meses">
         <span class="label">Atrasado</span>
         <span class="valor" id="resumo-atrasado">R$ 0,00</span>
-      </div>
+        <span class="resumo-detalhe" id="resumo-atrasado-qtd"></span>
+      </button>
       <div class="elevated-card resumo-card" id="resumo-cartao-card" style="display:none;">
         <span class="label">No cartão</span>
         <span class="valor" id="resumo-cartao">R$ 0,00</span>
@@ -224,7 +227,14 @@ function renderizar() {
   document.getElementById('resumo-total').textContent = formatarMoeda(total);
   document.getElementById('resumo-pago').textContent = formatarMoeda(pago);
   document.getElementById('resumo-pendente').textContent = formatarMoeda(pendente);
-  document.getElementById('resumo-atrasado').textContent = formatarMoeda(atrasado);
+  // Atrasado olha todos os meses até hoje, não só o mês aberto.
+  const vencidas = contasAtrasadas(contas);
+  document.getElementById('resumo-atrasado').textContent = formatarMoeda(vencidas.reduce((s, i) => s + (i.valor ?? 0), 0));
+  const mesesVencidos = new Set(vencidas.map((i) => i.mes)).size;
+  document.getElementById('resumo-atrasado-qtd').textContent = vencidas.length
+    ? `${vencidas.length} ${vencidas.length === 1 ? 'conta' : 'contas'}${mesesVencidos > 1 ? ` · ${mesesVencidos} meses` : ` · ${formatarMes(vencidas[0].mes)}`}`
+    : 'Tudo em dia';
+  atualizarPainelAtrasadas(vencidas);
   document.getElementById('resumo-cartao').textContent = formatarMoeda(noCartao);
   document.getElementById('resumo-cartao-card').style.display = noCartao > 0 ? '' : 'none';
 
@@ -261,7 +271,7 @@ function renderizar() {
 
 function renderConta(conta) {
   const status = statusConta(conta, mesSelecionado);
-  const texto = { pago: 'Pago', pendente: 'Pendente', atrasado: 'Atrasado', cartao: 'No cartão' }[status];
+  const texto = { pago: 'Pago', pendente: 'A vencer', atrasado: 'Atrasado', cartao: 'No cartão' }[status];
   const valorDoMes = valorEsperado(conta, mesSelecionado);
   // O valor de uma conta do cartão vem da fatura importada — não se edita aqui.
   // Mês fechado não muda de valor; só dá pra registrar o pagamento.
@@ -494,17 +504,8 @@ document.getElementById('lista-contas').addEventListener('click', async (e) => {
     if (status === 'pago') {
       if (mesSelecionado < mesAtualISO() && !confirm(`${formatarMes(mesSelecionado)} já está fechado. Desmarcar mesmo assim o pagamento de "${conta.nome}"?`)) return;
       await desmarcarPago(uid, conta.id, mesSelecionado);
-    } else if (valorEsperado(conta, mesSelecionado) == null) {
-      const digitado = prompt(`Qual foi o valor de "${conta.nome}" neste mês?`);
-      if (digitado === null) return;
-      const valor = Number(digitado.replace(',', '.'));
-      if (!Number.isFinite(valor) || valor < 0) {
-        alert('Valor inválido.');
-        return;
-      }
-      await marcarPago(uid, conta.id, mesSelecionado, valor);
     } else {
-      await marcarPago(uid, conta.id, mesSelecionado, valorEsperado(conta, mesSelecionado));
+      await pagarConta(conta, mesSelecionado);
     }
     return;
   }
@@ -516,6 +517,27 @@ document.getElementById('lista-contas').addEventListener('click', async (e) => {
     abrirModalConta(uid, conta, categoriasContas);
   }
 });
+
+// Conta de valor variável pergunta quanto foi pago naquele mês.
+async function pagarConta(conta, mes) {
+  const esperado = valorEsperado(conta, mes);
+  if (esperado != null) {
+    await marcarPago(uid, conta.id, mes, esperado);
+    return;
+  }
+  const digitado = prompt(`Qual foi o valor de "${conta.nome}" em ${formatarMes(mes)}?`);
+  if (digitado === null) return;
+  const valor = Number(digitado.replace(',', '.'));
+  if (!Number.isFinite(valor) || valor < 0) {
+    alert('Valor inválido.');
+    return;
+  }
+  await marcarPago(uid, conta.id, mes, valor);
+}
+
+document.getElementById('card-atrasado').onclick = () => {
+  if (uid) abrirPainelAtrasadas(contasAtrasadas(contas), pagarConta);
+};
 
 onAuthChange(async (user) => {
   if (!user) {
