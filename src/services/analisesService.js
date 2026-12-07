@@ -152,7 +152,8 @@ export function itensDasCategorias(contas, faturas, extratos, nomesFamilia, cate
       itens.push({
         tipo: 'conta',
         id: conta.id,
-        origem: 'Conta fixa',
+        // Assinatura que veio da fatura e virou conta fixa: é paga no cartão.
+        origem: ehContaCartao(conta) ? 'Conta fixa (cartão)' : 'Conta fixa',
         nome: conta.nome,
         categoria: conta.categoria,
         valor,

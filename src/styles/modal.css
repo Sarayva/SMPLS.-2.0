@@ -107,3 +107,17 @@
   font-size: 0.82rem;
   color: var(--text-sec);
 }
+
+.campo-mes-ano {
+  display: flex;
+  gap: 6px;
+}
+
+.campo-mes-ano select {
+  flex: 1;
+  min-width: 0;
+}
+
+.campo-mes-ano select[data-parte='ano'] {
+  flex: 0 0 90px;
+}

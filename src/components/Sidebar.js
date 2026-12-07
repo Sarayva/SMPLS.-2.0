@@ -39,6 +39,7 @@ export function sidebarHTML(paginaAtiva, extraHTML = '') {
         </a>
         <button id="btn-theme" class="painel-nav-item" type="button">${getTheme() === 'dark' ? icones.sol : icones.lua}<span>Mudar tema</span></button>
         <button id="btn-sair" class="painel-nav-item" type="button">${icones.sair}<span>Sair</span></button>
+        <span class="painel-versao" title="Versão do app no ar">v${__APP_VERSAO__} · ${__APP_DATA_BUILD__} · ${__APP_COMMIT__}</span>
       </div>
     </aside>
   `;

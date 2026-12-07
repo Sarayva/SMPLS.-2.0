@@ -19,6 +19,7 @@ export function abrirModalConta(uid, conta = null, categorias = []) {
   fecharModal();
 
   const mesAtual = mesAtualISO();
+  const anoAtual = Number(mesAtual.slice(0, 4));
   // Valor e período de conta do cartão vêm da fatura, não se editam aqui.
   const doCartao = ehContaCartao(conta);
   const encerrada = Boolean(conta && contaEncerrada(conta));
@@ -63,7 +64,7 @@ export function abrirModalConta(uid, conta = null, categorias = []) {
         ${
           conta && !doCartao && !encerrada
             ? `<label id="linha-desde" hidden>Novo valor vale a partir de
-                <input type="month" id="campo-desde" min="${mesBase}" value="${mesBase}">
+                ${campoMesAno('campo-desde', mesBase, { anoMin: anoAtual, anoMax: anoAtual + 10 })}
               </label>`
             : ''
         }
@@ -72,7 +73,12 @@ export function abrirModalConta(uid, conta = null, categorias = []) {
             ? ''
             : `<div class="campo-dupla">
           <label>Início
-            <input type="month" id="campo-inicio" ${conta ? '' : `required min="${mesAtual}"`} value="${conta ? conta.mesInicio || '' : mesAtual}" ${inicioTravado ? 'disabled' : ''}>
+            ${campoMesAno('campo-inicio', conta ? conta.mesInicio || '' : mesAtual, {
+              anoMin: conta ? anoAtual - 40 : anoAtual,
+              anoMax: anoAtual + 10,
+              vazio: Boolean(conta),
+              desativado: inicioTravado,
+            })}
           </label>
           <label>Fim
             <select id="campo-tipo-fim" ${encerrada ? 'disabled' : ''}>
@@ -83,7 +89,7 @@ export function abrirModalConta(uid, conta = null, categorias = []) {
           </label>
         </div>
         <label id="linha-mes-fim" hidden>Último mês
-          <input type="month" id="campo-fim" value="${conta?.mesFim || ''}" ${encerrada ? 'disabled' : ''}>
+          ${campoMesAno('campo-fim', conta?.mesFim || '', { anoMin: anoAtual - 1, anoMax: anoAtual + 50, vazio: true, desativado: encerrada })}
         </label>
         <label id="linha-parcelas" hidden>Quantidade de parcelas
           <input type="number" id="campo-parcelas" min="1" max="600" step="1" placeholder="Ex: 36" value="${conta?.totalParcelas || ''}" ${encerrada ? 'disabled' : ''}>
@@ -103,6 +109,7 @@ export function abrirModalConta(uid, conta = null, categorias = []) {
   `;
   document.body.appendChild(overlay);
   document.addEventListener('keydown', fecharAoEsc);
+  overlay.querySelectorAll('.campo-mes-ano').forEach(ligarCampoMesAno);
 
   const elErro = document.getElementById('erro-modal');
   function mostrarErro(texto) {
@@ -262,6 +269,41 @@ export function abrirModalConta(uid, conta = null, categorias = []) {
       botao.textContent = 'Salvar';
     }
   });
+}
+
+const NOMES_MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+// Mês e ano em dois menus, no lugar do <input type="month">, cujo calendário
+// do navegador dificulta chegar em outros anos. O valor "YYYY-MM" fica num
+// campo oculto com o id pedido, então quem lê .value não muda.
+function campoMesAno(id, valor, { anoMin, anoMax, vazio = false, desativado = false }) {
+  const [ano, mes] = /^\d{4}-\d{2}$/.test(valor) ? valor.split('-') : ['', ''];
+  const anos = [];
+  for (let a = Math.min(anoMin, Number(ano) || anoMin); a <= Math.max(anoMax, Number(ano) || anoMax); a++) anos.push(String(a));
+  const opcaoVazia = vazio ? '<option value="">—</option>' : '';
+  const off = desativado ? 'disabled' : '';
+  return `<span class="campo-mes-ano" data-alvo="${id}">
+      <select data-parte="mes" aria-label="Mês" ${off}>${opcaoVazia}${NOMES_MESES.map(
+        (nome, i) => `<option value="${String(i + 1).padStart(2, '0')}" ${mes === String(i + 1).padStart(2, '0') ? 'selected' : ''}>${nome}</option>`
+      ).join('')}</select>
+      <select data-parte="ano" aria-label="Ano" ${off}>${opcaoVazia}${anos
+        .reverse()
+        .map((a) => `<option value="${a}" ${a === ano ? 'selected' : ''}>${a}</option>`)
+        .join('')}</select>
+      <input type="hidden" id="${id}" value="${ano && mes ? `${ano}-${mes}` : ''}">
+    </span>`;
+}
+
+function ligarCampoMesAno(caixa) {
+  const oculto = caixa.querySelector('input[type="hidden"]');
+  const mes = caixa.querySelector('[data-parte="mes"]');
+  const ano = caixa.querySelector('[data-parte="ano"]');
+  const atualizar = () => {
+    oculto.value = mes.value && ano.value ? `${ano.value}-${mes.value}` : '';
+    oculto.dispatchEvent(new Event('input'));
+  };
+  mes.addEventListener('change', atualizar);
+  ano.addEventListener('change', atualizar);
 }
 
 function fecharAoEsc(e) {

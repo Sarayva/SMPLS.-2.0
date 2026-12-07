@@ -1,4 +1,5 @@
 import { abrirModalDetalheCategoria } from '../components/DetalheCategoriaModal.js';
+import { ligarObjetivoCard, objetivoCardHTML } from '../components/ObjetivoCard.js';
 import { atualizarPerfilSidebar, ligarSidebar, sidebarHTML } from '../components/Sidebar.js';
 import { onAuthChange } from '../firebase/auth.js';
 import { anosComDados, calcularGastosPorMeses, itensDasCategorias, mesesDoAno, somarCategorias } from '../services/analisesService.js';
@@ -25,6 +26,8 @@ import { ouvirExtratos } from '../services/extratosService.js';
 import { ouvirNomesFamilia } from '../services/familiaService.js';
 import { ouvirNomesTitulares } from '../services/titularesService.js';
 import { anguloDoPonteiro, fatiaNoAngulo, fatiasCategorias, gradienteDonut, pontosLinha } from '../services/graficosService.js';
+import { somarMeses } from '../services/mesUtil.js';
+import { ouvirObjetivo, salvarObjetivo } from '../services/objetivoService.js';
 import { ouvirParcelamentos } from '../services/parcelamentosService.js';
 import { parcelasDoMes } from '../services/parcelasMesService.js';
 import { ouvirRendas } from '../services/rendaService.js';
@@ -50,6 +53,7 @@ function nomesFamiliaAtuais() {
 }
 let parcelamentos = [];
 let rendas = [];
+let objetivo = null;
 let categoriasContas = [];
 let categoriasCartao = [];
 let overridesPessoais = {};
@@ -407,6 +411,32 @@ function renderAvisoFaturasFaltando() {
   `;
 }
 
+// Card do objetivo se redesenha sozinho (abrir/fechar a edição da meta) sem
+// refazer o painel inteiro.
+function renderObjetivo() {
+  const card = document.getElementById('card-objetivo');
+  if (!card) return;
+  const renda = rendas.filter((r) => r.ativa !== false).reduce((s, r) => s + r.valor, 0);
+  // Últimos 6 meses até o escolhido; meses sem nenhuma despesa ficam de fora
+  // pra não aparecerem como "dentro da meta" só por falta de dado.
+  const meses = Array.from({ length: 6 }, (_, i) => somarMeses(mesSelecionado, i - 5));
+  const { porMes } = calcularGastosPorMeses(contas, faturas, extratos, nomesFamiliaAtuais(), meses, overridesCompras, parcelamentos);
+  const historico = meses.map((mes) => ({ mes, despesas: porMes[mes]?.total ?? 0 })).filter((h) => h.despesas > 0);
+  card.innerHTML = objetivoCardHTML({
+    objetivo,
+    renda,
+    despesas: porMes[mesSelecionado]?.total ?? 0,
+    historico,
+    nomeMes: NOMES_MESES[Number(mesSelecionado.slice(5, 7)) - 1],
+  });
+  ligarObjetivoCard({
+    objetivo,
+    renda,
+    salvar: (dados) => salvarObjetivo(uid, dados),
+    redesenhar: renderObjetivo,
+  });
+}
+
 function renderizar() {
   renderAvisoFaturasDuplicadas();
   renderAvisoFaturasFaltando();
@@ -469,6 +499,10 @@ function renderizar() {
       </div>
     </div>
 
+    <div class="painel-grid painel-grid-1">
+      <div class="elevated-card painel-card objetivo-card" id="card-objetivo"></div>
+    </div>
+
     <div class="painel-grid painel-grid-3">
       <div class="elevated-card painel-card">
         <span class="painel-card-titulo">Despesas no mês</span>
@@ -513,6 +547,7 @@ function renderizar() {
   `;
 
   ligarInteracaoDonuts();
+  renderObjetivo();
 }
 
 function renderFiltros() {
@@ -607,6 +642,10 @@ onAuthChange(async (user) => {
   ouvirRendas(uid, (novasRendas) => {
     rendas = novasRendas;
     renderizar();
+  });
+  ouvirObjetivo(uid, (novoObjetivo) => {
+    objetivo = novoObjetivo;
+    renderObjetivo();
   });
   ouvirCategoriasCompras(uid, (novosOverrides) => {
     overridesPessoais = novosOverrides;

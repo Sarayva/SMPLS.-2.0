@@ -41,6 +41,13 @@ As telas separadas `resumo.html` e `analises.html` foram removidas e o conteúdo
 - Coleção global `categoriasGlobaisCompras`: **desativada por segurança** em 2026-11-23. O app não lê nem grava nela e `firestore.rules` bloqueia todo acesso. Categorias de compra ficam só em `users/{uid}/categoriasCompras`. Não compartilhar descrições de compras ou Pix entre usuários.
 - `escapeHTML` escapa também aspas, porque é usado dentro de atributos HTML.
 
+**Desde 2026-12-07 (v0.3.0)**
+- **Versão visível no site**: rodapé da barra lateral mostra `v<versão> · <data do build> · <commit>`, injetados pelo `vite.config.js` (`__APP_VERSAO__`, `__APP_DATA_BUILD__`, `__APP_COMMIT__`). A versão vem do `package.json`. Regra: correção sobe o último número (0.3.1), função nova sobe o do meio (0.4.0); cada publicação ganha tag `vX.Y.Z`.
+- **Objetivo de comprometimento da renda**: card na Visão geral (`src/components/ObjetivoCard.js`, `src/services/objetivoService.js`), salvo em `users/{uid}/config/objetivo` (`modo: 'valor' | 'percentual'`, fica fixo o último campo digitado). Usa as mesmas "Despesas do mês" do painel (com parcelas previstas) e a renda total cadastrada. O histórico de 6 meses usa a meta atual.
+- **Detalhe da categoria** (clique na fatia do gráfico) virou painel lateral agrupado por mês, com filtros de busca, origem (sempre visíveis, com contagem) e período; com filtro ativo, o total mostra só o filtrado. Contas fixas vindas da fatura aparecem como origem "Conta fixa (cartão)".
+- Campos de mês do modal de conta usam menus de mês + ano (`campoMesAno` em `ContaModal.js`), em vez de `<input type="month">`.
+- Docker de desenvolvimento usa `CHOKIDAR_USEPOLLING=true`: sem isso o Vite não percebe mudanças na pasta montada do Windows. No navegador, use `http://127.0.0.1:5173/SMPLS.-2.0/`, porque `localhost:5173` pode cair em outro projeto (GeoPharm) que usa a mesma porta.
+
 ---
 
 ## 1. Objetivo e propósito do projeto
