@@ -1304,3 +1304,16 @@ body {
   white-space: nowrap;
 }
 .detalhe-categoria-info { flex: 1; min-width: 0; }
+
+.perfil-seguranca {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.perfil-seguranca label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}

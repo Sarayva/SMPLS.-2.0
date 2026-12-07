@@ -1,5 +1,7 @@
 import {
+  EmailAuthProvider,
   createUserWithEmailAndPassword,
+  reauthenticateWithCredential,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
@@ -30,4 +32,17 @@ export function onAuthChange(callback) {
 
 export async function atualizarPerfil(dados) {
   await updateProfile(auth.currentUser, dados);
+}
+
+// Usuário logado, esperando o Firebase terminar de restaurar a sessão.
+export async function usuarioAtual() {
+  await auth.authStateReady();
+  return auth.currentUser;
+}
+
+// Confere a senha da conta logada (usado pelo bloqueio por inatividade).
+export async function confirmarSenha(senha) {
+  const usuario = await usuarioAtual();
+  if (!usuario?.email) throw Object.assign(new Error('Sem usuário logado.'), { code: 'sem-usuario' });
+  await reauthenticateWithCredential(usuario, EmailAuthProvider.credential(usuario.email, senha));
 }

@@ -18,6 +18,10 @@ export const icones = {
 
   lua: base('<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" fill="currentColor" stroke="none"/>'),
 
+  olho: base('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'),
+
+  olhoFechado: base('<path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.6"/><path d="M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><line x1="3" y1="3" x2="21" y2="21"/>'),
+
   sair: base('<path d="M12 3v9"/><path d="M18.4 6.6a8 8 0 1 1-12.77 0"/>'),
 
   voltar: base('<line x1="19" y1="12" x2="5" y2="12"/><polyline points="11,6 5,12 11,18"/>'),

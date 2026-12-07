@@ -179,3 +179,136 @@ button {
 .icon-btn:hover {
   color: var(--text-main);
 }
+
+/* Esconder valores (botão do olho na barra lateral): borra cada valor em R$.
+   Passar o mouse revela só aquele valor. */
+[data-ocultar-valores] .valor-oculto {
+  filter: blur(7px);
+  transition: filter 0.15s ease;
+  user-select: none;
+}
+[data-ocultar-valores] .valor-oculto:hover {
+  filter: none;
+}
+
+/* Tela de descanso (src/components/TelaDescanso.js): cobre tudo, sem valores. */
+.tela-descanso {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-main);
+  background-image: radial-gradient(ellipse at 50% 120%, rgba(0, 120, 212, 0.22), transparent 60%);
+  color: var(--text-main);
+  opacity: 0;
+  transition: opacity 0.6s ease, background-color 1.2s ease, color 1.2s ease;
+  cursor: pointer;
+  user-select: none;
+}
+.tela-descanso.visivel {
+  opacity: 1;
+}
+.tela-descanso-centro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.tela-descanso-logo {
+  width: min(60vw, 520px);
+  margin-bottom: 18px;
+}
+.tela-descanso-logo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.tela-descanso-hora {
+  font-size: clamp(3rem, 9vw, 6rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.tela-descanso-data {
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: var(--text-sec);
+  transition: color 1.2s ease;
+}
+.tela-descanso-data::first-letter {
+  text-transform: uppercase;
+}
+.tela-descanso-dica {
+  position: absolute;
+  transition: color 1.2s ease;
+  bottom: 32px;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-sec);
+  opacity: 0.7;
+}
+html.em-descanso body {
+  overflow: hidden;
+}
+
+/* Bloqueio: o clique na tela de descanso pede a senha da conta. */
+.tela-bloqueio {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: min(320px, 86vw);
+  margin-top: 18px;
+  cursor: default;
+}
+.tela-bloqueio[hidden] {
+  display: none;
+}
+.tela-bloqueio p {
+  margin: 0;
+  text-align: center;
+}
+.tela-bloqueio-titulo {
+  font-weight: 600;
+}
+.tela-bloqueio-conta {
+  font-size: 0.85rem;
+  color: var(--text-sec);
+  min-height: 1.2em;
+}
+.tela-bloqueio-senha {
+  font: inherit;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card-sec);
+  color: var(--text-main);
+  text-align: center;
+}
+.tela-bloqueio-erro {
+  font-size: 0.85rem;
+  color: var(--danger);
+  min-height: 1.2em;
+}
+.tela-bloqueio-sair {
+  font: inherit;
+  font-size: 0.85rem;
+  border: none;
+  background: none;
+  color: var(--text-sec);
+  cursor: pointer;
+  text-decoration: underline;
+}
+/* Pedindo senha: o logo diminui para caber o formulário. */
+.tela-descanso.pedindo-senha .tela-descanso-logo {
+  width: min(40vw, 300px);
+  margin-bottom: 4px;
+}
+.tela-descanso.pedindo-senha .tela-descanso-hora {
+  font-size: clamp(2rem, 6vw, 3.2rem);
+}

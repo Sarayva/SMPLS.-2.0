@@ -1,4 +1,5 @@
 import { animarLogo, desenharLogo } from '../components/LogoAnimado.js';
+import { reiniciarSessao } from '../components/TelaDescanso.js';
 import { onAuthChange, signIn, signUp } from '../firebase/auth.js';
 import { icones } from '../services/icones.js';
 import { getTheme, initTheme, toggleTheme } from '../services/themeService.js';
@@ -181,6 +182,7 @@ formLogin.addEventListener('submit', async (e) => {
   botao.textContent = 'Entrando...';
   try {
     await signIn(email, senha);
+    reiniciarSessao();
   } catch (err) {
     mostrarErro(mensagemDeErro(err));
     botao.disabled = false;
@@ -207,6 +209,7 @@ formCadastro.addEventListener('submit', async (e) => {
   cadastrando = true;
   try {
     await signUp(nome, email, senha);
+    reiniciarSessao();
     window.location.href = 'index.html';
   } catch (err) {
     cadastrando = false;

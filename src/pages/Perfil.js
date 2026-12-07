@@ -1,4 +1,10 @@
 import { atualizarPerfilSidebar, ligarSidebar, sidebarHTML } from '../components/Sidebar.js';
+import {
+  definirMinutosBloqueio,
+  definirMinutosDescanso,
+  minutosBloqueio,
+  minutosDescanso,
+} from '../components/TelaDescanso.js';
 import { atualizarPerfil, onAuthChange } from '../firebase/auth.js';
 import { avatarHTML } from '../services/avatarService.js';
 import {
@@ -42,6 +48,34 @@ app.innerHTML = `
         </div>
 
         <div class="elevated-card painel-card perfil-card">
+          <span class="painel-card-titulo">Segurança</span>
+          <p style="color:var(--text-sec); font-size:0.85rem; margin-top:-4px;">
+            Parado por um tempo, o app cobre a tela com o logo e a hora (descanso). Depois de mais tempo, para voltar pede a senha da sua conta (bloqueio). Vale para este navegador.
+          </p>
+          <div class="perfil-seguranca">
+            <label>Tela de descanso
+              <select id="campo-descanso">
+                <option value="0">Desligada</option>
+                <option value="2">Depois de 2 min</option>
+                <option value="5">Depois de 5 min</option>
+                <option value="10">Depois de 10 min</option>
+                <option value="15">Depois de 15 min</option>
+              </select>
+            </label>
+            <label>Bloqueio com senha
+              <select id="campo-bloqueio">
+                <option value="0">Desligado</option>
+                <option value="10">Depois de 10 min</option>
+                <option value="15">Depois de 15 min</option>
+                <option value="30">Depois de 30 min</option>
+                <option value="60">Depois de 1 hora</option>
+              </select>
+            </label>
+          </div>
+          <div id="seguranca-mensagem" class="perfil-mensagem"></div>
+        </div>
+
+        <div class="elevated-card painel-card perfil-card">
           <span class="painel-card-titulo">Membros da família</span>
           <p style="color:var(--text-sec); font-size:0.85rem; margin-top:-4px;">
             Um nome completo por linha (o mesmo nome que aparece como titular nos extratos de vocês). Pix entre esses nomes não conta como despesa — é só dinheiro trocando de conta dentro de casa.
@@ -71,6 +105,29 @@ let uidAtual = null;
 
 const campoApelido = document.getElementById('campo-apelido');
 const avatarPreview = document.getElementById('perfil-avatar-preview');
+// Segurança: tempos de descanso e bloqueio, guardados neste navegador.
+const segurancaMensagemEl = document.getElementById('seguranca-mensagem');
+function ligarTempo(id, atual, definir) {
+  const select = document.getElementById(id);
+  const valor = String(atual);
+  if (![...select.options].some((o) => o.value === valor)) {
+    select.add(new Option(`Depois de ${valor} min`, valor));
+  }
+  select.value = valor;
+  select.onchange = () => {
+    definir(Number(select.value));
+    const descanso = minutosDescanso();
+    const bloqueio = minutosBloqueio();
+    segurancaMensagemEl.textContent =
+      descanso && bloqueio && bloqueio <= descanso
+        ? 'Salvo! Como o bloqueio vem antes do descanso, a tela já abre pedindo a senha.'
+        : 'Salvo!';
+    segurancaMensagemEl.className = 'perfil-mensagem sucesso';
+  };
+}
+ligarTempo('campo-descanso', minutosDescanso(), definirMinutosDescanso);
+ligarTempo('campo-bloqueio', minutosBloqueio(), definirMinutosBloqueio);
+
 const mensagemEl = document.getElementById('perfil-mensagem');
 const botaoSalvar = document.getElementById('btn-salvar-perfil');
 
