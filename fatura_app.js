@@ -17,9 +17,6 @@ let filterState = {
 };
 
 let customCategoryDB = {};
-let savedNubankParcels = [];
-faturaData.savedNubankParcels = savedNubankParcels;
-
 const styleConfig = {
     primary: '#F84525',
     secondary: '#F3C033',
@@ -51,20 +48,14 @@ window.smplsCloudLoad = function(dataPackage) {
         globalHistoryReports = dataPackage.history;
         activeHistoryMonths = globalHistoryReports.map(r => r.periodoInfo);
     }
-    if(dataPackage.nubankParcels) {
-        savedNubankParcels = dataPackage.nubankParcels;
-    }
-    
-    // Attempt to load the most recent month as active faturaData if nothing is loaded yet
+// Attempt to load the most recent month as active faturaData if nothing is loaded yet
     if(globalHistoryReports.length > 0 && (!faturaData.currentInvoice || faturaData.currentInvoice.length === 0)) {
         faturaData = JSON.parse(JSON.stringify(globalHistoryReports[globalHistoryReports.length - 1]));
         if(!faturaData.cartoes) faturaData.cartoes = {};
     }
     
     window.faturaData = faturaData;
-    window.faturaData.savedNubankParcels = savedNubankParcels;
-    
-    _initFatura();
+_initFatura();
     aggregateGlobalFaturaData();
     calculateTotals();
     renderDynamicCards();
@@ -76,6 +67,9 @@ function _initFatura() {
     if (faturaInitDone) return;
     faturaInitDone = true;
     try {
+        if(window.pdfjsLib && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
         setupDragAndDrop();
         setupHistory();
         initEmptyCharts();
@@ -257,26 +251,32 @@ async function handlePDFUpload(file) {
             let result = ParserClass.parse(allLines, autoCategorize);
             faturaData.cartoes[result.brand] = result;
             
-            // --- Global Parcels Memory Sync ---
+            // --- Generic Active Parcels Merge (Per Bank) ---
+            let oldParcels = (faturaData.cartoes[result.brand] && faturaData.cartoes[result.brand].parcelas) ? faturaData.cartoes[result.brand].parcelas : [];
+            faturaData.cartoes[result.brand] = result;
+            
             let newParcels = result.transactions.filter(t => t.type === 'parcelado');
+            let mergedParcels = [...oldParcels];
+
             newParcels.forEach(np => {
                 let cleanDesc = np.desc.trim().toLowerCase();
-                let existing = savedNubankParcels.find(p => p.desc.trim().toLowerCase() === cleanDesc && p.val === np.val && p.parcels === np.parcels);
+                let existing = mergedParcels.find(p => p.desc.trim().toLowerCase() === cleanDesc && p.val === np.val && p.parcels === np.parcels);
                 if (existing) {
                     existing.crP = Math.max(existing.crP, np.crP);
                     if (np.date) existing.date = np.date;
                 } else {
-                    savedNubankParcels.push(Object.assign({}, np));
+                    mergedParcels.push(Object.assign({}, np));
                 }
             });
-            savedNubankParcels = savedNubankParcels.filter(p => p.crP <= p.parcels);
-            if(window.smplsCloudSave) window.smplsCloudSave({ nubankParcels: savedNubankParcels });
-            faturaData.savedNubankParcels = savedNubankParcels;
+            faturaData.cartoes[result.brand].parcelas = mergedParcels.filter(p => p.crP <= p.parcels);
             // ----------------------------------
             
             aggregateGlobalFaturaData();
             calculateTotals();
             renderDynamicCards(); // Plota no Dashboard
+            if (typeof window.renderDashboard === 'function' && window.currentMonth) {
+                window.renderDashboard(window.currentMonth);
+            }
             
             // Auto-Save: Persistir Fatura Atual no Histórico da Nuvem automaticamente!
             let historyCopy = JSON.parse(JSON.stringify(faturaData));
@@ -377,23 +377,23 @@ function parseNubankLines(lines) {
 
     faturaData.currentInvoice = transactions;
 
-    // Update Global Parcels Memory
+    // For manual JSON, default to Nubank generic logic due to lack of parser signature
+    if (!faturaData.cartoes['nubank']) faturaData.cartoes['nubank'] = { brand: 'nubank', transactions: [] };
+    let oldParcels = faturaData.cartoes['nubank'].parcelas || [];
     let newParcels = transactions.filter(t => t.type === 'parcelado');
+    let mergedParcels = [...oldParcels];
+    
     newParcels.forEach(np => {
         let cleanDesc = np.desc.trim().toLowerCase();
-        let existing = savedNubankParcels.find(p => p.desc.trim().toLowerCase() === cleanDesc && p.val === np.val && p.parcels === np.parcels);
+        let existing = mergedParcels.find(p => p.desc.trim().toLowerCase() === cleanDesc && p.val === np.val && p.parcels === np.parcels);
         if (existing) {
             existing.crP = Math.max(existing.crP, np.crP);
-            existing.date = np.date;
+            if (np.date) existing.date = np.date;
         } else {
-            savedNubankParcels.push(Object.assign({}, np));
+            mergedParcels.push(Object.assign({}, np));
         }
     });
-    savedNubankParcels = savedNubankParcels.filter(p => p.crP <= p.parcels);
-    
-    if(window.smplsCloudSave) window.smplsCloudSave({ nubankParcels: savedNubankParcels });
-
-    faturaData.savedNubankParcels = savedNubankParcels;
+    faturaData.cartoes['nubank'].parcelas = mergedParcels.filter(p => p.crP <= p.parcels);
     
     // Obter período cronológico extraído das linhas
     if (transactions.length > 0) {
@@ -455,7 +455,19 @@ function updateDashboard() {
 
 function aggregateGlobalFaturaData() {
     if(!faturaData.cartoes) faturaData.cartoes = {};
-    if(Object.keys(faturaData.cartoes).length === 0) return; // Legacy data loaded
+    
+    // Auto-upgrade legacy FinDash data to SMPLS multi-bank format (assumes Nubank as default from v1)
+    if(Object.keys(faturaData.cartoes).length === 0 && faturaData.currentInvoice && faturaData.currentInvoice.length > 0) {
+        let extractedParcels = faturaData.currentInvoice.filter(t => t.parcels && t.parcels > 1);
+        faturaData.cartoes['nubank'] = {
+            brand: 'nubank',
+            limit: faturaData.cardLimit || 0,
+            transactions: faturaData.currentInvoice,
+            parcelas: JSON.parse(JSON.stringify(extractedParcels))
+        };
+    }
+
+    if(Object.keys(faturaData.cartoes).length === 0) return; // Still empty
 
     faturaData.currentInvoice = [];
     faturaData.cardLimit = 0;
@@ -478,11 +490,15 @@ function calculateTotals() {
         faturaData.totalCurrent = faturaData.currentInvoice.reduce((acc, t) => acc + t.val, 0);
 
         // Calcular divida proximo mes pra frente baseando nas parcelas restantes GLOBAIS
-        faturaData.futureDebt = savedNubankParcels.reduce((acc, t) => {
-            let remaining = t.parcels - t.crP;
-            if(remaining > 0) return acc + (t.val * remaining);
-            return acc;
-        }, 0);
+        faturaData.futureDebt = 0;
+        for (let b in faturaData.cartoes) {
+            let pArr = faturaData.cartoes[b].parcelas || [];
+            faturaData.futureDebt += pArr.reduce((acc, t) => {
+                let remaining = t.parcels - t.crP;
+                if(remaining > 0) return acc + (t.val * remaining);
+                return acc;
+            }, 0);
+        }
 
         // Group by category
         faturaData.categories = {};
@@ -816,6 +832,7 @@ function setupExport() {
 }
 
 function formatCurrency(val) {
+    if (localStorage.getItem('hideValues') === 'true') return 'R$ ••••••';
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
 }
 
@@ -1325,7 +1342,12 @@ function renderFutureView() {
     
     tbody.innerHTML = '';
     
-    let futureItems = savedNubankParcels.filter(t => t.parcels > t.crP);
+    let futureItems = [];
+    for(let b in faturaData.cartoes) {
+        if(faturaData.cartoes[b].parcelas) {
+            futureItems = futureItems.concat(faturaData.cartoes[b].parcelas.filter(t => t.parcels > t.crP));
+        }
+    }
     
     if (futureItems.length === 0) {
         tbody.innerHTML = `<tr><td colspan="4" class="empty-state">Nenhuma parcela futura pendente encontrada no sistema.</td></tr>`;
@@ -1456,61 +1478,127 @@ window.renderDynamicCards = function() {
         'itau': 'https://upload.wikimedia.org/wikipedia/commons/1/18/Itau_logo.svg'
     };
     
-    // Always clear existing individual dynamic fatura cards from DOM and from GridStack Engine 
+    const bankColorsHex = {
+        bradesco: '#CC092F', santander: '#EC0000', banco_do_brasil: '#003087', caixa: '#0046C0',
+        inter: '#FF7A00', c6: '#1B1B1B', picpay: '#21C25E', mercado_pago: '#00B1EA',
+        pagbank: '#00A868', neon: '#00D6D6', btg: '#0B1F3F', original: '#00B140',
+        next: '#00E88F', will_bank: '#7B2FF7', pan: '#004A93', safra: '#002A5C',
+        sicoob: '#00A651', sicredi: '#00954C', xp: '#000000', stone: '#00A868',
+        digio: '#8B2FE0', agibank: '#FF6B00', bmg: '#003DA5', bv: '#FF6600', nubank: '#8A05BE'
+    };
+
+    function hexToRgb(hex) {
+        if (!hex) return null;
+        let c = hex.substring(1).split('');
+        if(c.length === 3) c = [c[0], c[0], c[1], c[1], c[2], c[2]];
+        c = '0x' + c.join('');
+        return [(c>>16)&255, (c>>8)&255, c&255].join(',');
+    }
+
     if(!window.dashGrid) return;
-    
-    const existingCards = document.querySelectorAll('.dynamic-fatura-card');
+    const existingCards = document.querySelectorAll('.dynamic-fatura-card, .empty-fatura-card');
     existingCards.forEach(card => {
         let p = card.closest(".grid-stack-item");
         if(p) window.dashGrid.removeWidget(p);
     });
         
-    if(!faturaData.cartoes) return;
+    if(!faturaData || !faturaData.cartoes || Object.keys(faturaData.cartoes).length === 0) {
+        // Mostrar card vazio com estilo Nubank para o usuário saber onde fica
+        let rgbStr = hexToRgb('#8A05BE');
+        let fallbackHtml = `
+        <div class="grid-stack-item-content dash-metric empty-fatura-card"
+             style="background: linear-gradient(135deg, rgba(${rgbStr}, 0.18), rgba(${rgbStr}, 0.06));
+                    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+                    border: 1px solid rgba(${rgbStr}, 0.30); border-radius: 16px;
+                    box-shadow: 0 4px 24px rgba(${rgbStr}, 0.12); display: flex; flex-direction: column; align-items:center; justify-content:center; text-align:center;">
+             <i class="ph ph-file-pdf" style="font-size: 32px; color:rgba(${rgbStr}, 0.8); margin-bottom: 8px;"></i>
+             <h3 style="color: #fff; font-weight:600; margin-bottom: 4px;">Nenhuma Fatura Gerada</h3>
+             <p style="color: rgba(255,255,255,0.6); font-size: 13px;">Use "Importar Fatura" no menu lateral</p>
+        </div>`;
+        window.dashGrid.addWidget({ w: 4, h: 2, autoPosition: true, content: fallbackHtml });
+        return;
+    }
+
     for(let brand in faturaData.cartoes) {
         let card = faturaData.cartoes[brand];
         
-        let cardTotal = card.transactions.reduce((acc, t) => acc + t.val, 0);
-        let avail = card.limit - cardTotal; 
+        let cardTotal = card.transactions ? card.transactions.reduce((acc, t) => acc + t.val, 0) : 0;
         
-        let pct = card.limit > 0 ? Math.min(100, Math.max(0, (cardTotal / card.limit) * 100)) : 0;
-        let colorObj = pct > 85 ? 'var(--accent-red)' : (pct > 65 ? 'var(--warning)' : 'var(--success)');
+        let futureDebt = 0;
+        let returnsNextMonth = 0;
+        if(card.parcelas) {
+            futureDebt = card.parcelas.reduce((acc, t) => {
+                let remaining = t.parcels - t.crP;
+                if(remaining > 0) return acc + (t.val * remaining);
+                return acc;
+            }, 0);
+            
+            returnsNextMonth = card.parcelas.reduce((acc, t) => {
+                if(t.crP === t.parcels) {
+                    return acc + t.val;
+                }
+                return acc;
+            }, 0);
+        }
+
+        let cardLimit = card.limit || 0; let avail = cardLimit - (cardTotal + futureDebt);
+        let pct = cardLimit > 0 ? Math.min(100, Math.max(0, ((cardTotal + futureDebt) / cardLimit) * 100)) : 0;
+        let colorObj = pct > 85 ? '#F87171' : (pct > 65 ? '#FBBF24' : '#4ADE80');
         
         let logo = window.Parsers && window.Parsers[brand] ? window.Parsers[brand].logoUrl : defaultLogos[brand] || '';
         
-        let el = document.createElement('div');
-        el.className = 'grid-stack-item';
-    el.setAttribute('gs-id', 'card-multi-fatura-' + brand);
-        el.setAttribute('gs-w', '6'); el.setAttribute('gs-h', '1'); el.setAttribute('gs-auto-position', 'true');
-            el.setAttribute('gs-id', 'dash-card-' + brand);
+        let rgbMatch = hexToRgb(bankColorsHex[brand]);
         
-        
-        
+        let bgStyle = rgbMatch ? 
+            `background: linear-gradient(135deg, rgba(${rgbMatch},0.18), rgba(${rgbMatch},0.06)); 
+             backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); 
+             border: 1px solid rgba(${rgbMatch},0.30); border-radius: 16px; 
+             box-shadow: 0 4px 24px rgba(${rgbMatch},0.12);` 
+            : `background: linear-gradient(135deg, rgba(148,163,184,0.18), rgba(148,163,184,0.06)); 
+               backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); 
+               border: 1px solid rgba(148,163,184,0.20); border-radius: 16px;`;
+               
+        let txtColorStyle = `color: #ffffff; text-shadow: 0 1px 4px rgba(0,0,0,0.4);`;
+        let mutedTxtStyle = `color: rgba(255,255,255,0.75); text-shadow: 0 1px 4px rgba(0,0,0,0.4);`;
+
         let htmlContent = `
-        <div class="grid-stack-item-content glass-card dash-metric dynamic-fatura-card" id="dash-card-${brand}">
-            <h3 style="display: flex; justify-content: space-between; align-items: center;">
-                <img src="${logo}" style="height: 18px; max-width: 60px;" alt="${brand}">
-                <span style="font-size: 10px; padding: 2px 6px; background: var(--glass-border); border-radius: 4px; font-weight: normal;">Teto:
-                R$ ${new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 }).format(card.limit)}</span>
-            </h3>
-            <h2 class="despesa-color" style="margin-top:8px;">${window.formatCurrency ? window.formatCurrency(cardTotal) : 'R$ '+cardTotal}</h2>
-            <div style="font-size: 13px; color: var(--text-muted); margin-top: 5px; font-weight: 500;">
-              Disponível: <span style="font-family: inherit; color: ${avail > 0 ? 'var(--success)' : 'var(--accent-red)'};">R$ ${new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 }).format(avail)}</span>
+        <div class="grid-stack-item-content dynamic-fatura-card" style="padding: 16px; display: flex; flex-direction: column; justify-content: flex-start; ${bgStyle}">
+            
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; margin-bottom: 12px;">
+                <div style="font-size: 11px; padding: 3px 8px; background: rgba(0,0,0,0.3); border-radius: 6px; font-weight: 600; ${txtColorStyle}">
+                    Limite Total: ${formatCurrency(cardLimit)}
+                </div>
+                ${logo ? `<img src="${logo}" style="height: 22px; max-width: 70px; object-fit: contain; drop-shadow: 0 1px 2px rgba(0,0,0,0.5);" alt="${brand}">` : ''}
             </div>
-            <div style="width: 100%; height: 6px; background: var(--glass-border); border-radius: 4px; margin-top: 10px; overflow: hidden;" title="Comprometimento Parcial">
+            
+            <div>
+                <div style="font-size: 12px; margin-bottom: 4px; font-weight: 500; ${mutedTxtStyle}">Fatura do Mês Atual</div>
+                <h2 class="money-value" style="margin: 0; font-size: 26px; ${txtColorStyle}">${formatCurrency(cardTotal)}</h2>
+            </div>
+            
+            <div style="font-size: 13px; font-weight: 600; display:flex; justify-content:space-between; margin-top:16px;">
+              <span style="${txtColorStyle}">Disponível:</span>
+              <span class="money-value" style="font-family: inherit; color: ${avail > 0 ? '#4ADE80' : '#F87171'}; text-shadow: 0 1px 3px rgba(0,0,0,0.6);">${formatCurrency(avail)}</span>
+            </div>
+            <div style="font-size: 11px; display:flex; justify-content:space-between; margin-top:6px;">
+              <span style="${mutedTxtStyle}">Retorna próx. mês:</span>
+              <span class="money-value" style="color: #38BDF8; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,0.6);">+${formatCurrency(returnsNextMonth)}</span>
+            </div>
+            
+            <div style="width: 100%; height: 6px; background: rgba(0,0,0,0.3); border-radius: 4px; margin-top: auto; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.3);" title="Comprometimento Total (${pct.toFixed(1)}%)">
                 <div style="height: 100%; background: ${colorObj}; width: ${pct}%; border-radius: 4px; transition: width 0.7s, background 0.7s;"></div>
             </div>
         </div>
         `;
         
-        el.innerHTML = htmlContent;
-        window.dashGrid.addWidget(el);
+        window.dashGrid.addWidget({
+            w: 4,
+            h: 2,
+            autoPosition: true,
+            id: 'dash-card-' + brand,
+            content: htmlContent
+        });
     }
     
-    // Força atualização dos gráficos ApexCharts do Dashboard global para refletirem o novo PDF
-    setTimeout(() => {
-        if (typeof window.renderDashboard === 'function' && window.currentMonth) {
-            window.renderDashboard(window.currentMonth);
-            setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
-        }
-    }, 100);
+    
 }
